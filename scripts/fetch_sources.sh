@@ -6,7 +6,7 @@ mkdir -p sources/download
 cd sources/download
 
 NOTO_BASE="https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/Variable/TTF/Subset"
-NOTO_LICENSE_URL="https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/LICENSE"
+NOTO_LICENSE_URL="https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/LICENSE"
 INTER_URL="https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip"
 
 for r in SC TC HK JP KR; do

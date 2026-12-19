@@ -2,8 +2,8 @@
 # Zip the built fonts for distribution, one archive per region and family:
 #   dist/AtlanYuey-Sans-<ver>.zip, dist/AtlanYuey-Sans-Rounded-<ver>.zip   (简体中文)
 #   dist/AtlanYuey-Sans-TC-<ver>.zip, dist/AtlanYuey-Sans-Rounded-TC-<ver>.zip, ...
-#   dist/AtlanYuey-Windows-Tools-<ver>.zip                                 (scripts only)
-# Each font archive holds static/ (9 weights), variable/, OFL.txt and the Windows scripts.
+# Each font archive holds static/ (9 weights), variable/, OFL.txt, README.txt and the
+# Windows install script.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REGIONS=${REGIONS:-"SC TC HK JP KR"}
@@ -34,9 +34,3 @@ for region in $REGIONS; do
     echo "dist/$name.zip $(du -h "dist/$name.zip" | cut -f1)"
   done
 done
-
-tools="$stage/AtlanYuey-Windows-Tools-$ver"
-mkdir -p "$tools"
-copy_tools "$tools"
-(cd "$stage" && zip -q -r -9 "$OLDPWD/dist/AtlanYuey-Windows-Tools-$ver.zip" "AtlanYuey-Windows-Tools-$ver")
-echo "dist/AtlanYuey-Windows-Tools-$ver.zip"

@@ -38,26 +38,17 @@
 
 可变字体的家族名带 "Variable"，所以可以和静态字体同时安装，互不冲突。
 
-### 安装与卸载（Windows）
+### 安装（Windows）
 
-`tools/windows/` 里有两个脚本，双击 `.bat` 即可运行：
-
-| 脚本 | 作用 |
-|---|---|
-| `uninstall-atlanyuey-fonts.bat` | 删除所有 AtlanYuey 开头的字体：旧版字体、早期测试版（AtlanYuey-Sans SC 等）和本项目全部字体。先列出清单，输入 Y 确认后才删除 |
-| `install-atlanyuey-fonts.bat` | 安装脚本所在文件夹（含子文件夹）里所有 AtlanYuey 字体。默认只装给当前用户，不需要管理员权限 |
-
-建议的顺序：
+每个字体包里都有 `install-atlanyuey-fonts.bat`（源文件在 `tools/windows/`）。双击它，就会安装它所在文件夹（含子文件夹）里的全部 AtlanYuey 字体。
 
 1. 关闭 Office、浏览器、设计软件等正在使用字体的程序。
-2. 运行卸载脚本。
-   - 删除"所有用户"范围的字体需要管理员权限，脚本会自动请求。
-   - 仍被占用的文件会在下次重启时删除。
-3. 重启电脑。
-4. 把安装脚本和字体放在同一个文件夹，运行安装脚本。
+2. 装过旧版本的话，先在 设置 → 个性化 → 字体 里卸载旧版本，然后重启电脑。
+3. 双击 `install-atlanyuey-fonts.bat`。
+   - 默认只装给当前用户，不需要管理员权限。
    - 要给所有用户安装，在 PowerShell 里加 `-AllUsers` 参数。
 
-两个脚本都用 Windows 自带的 PowerShell 5.1，不需要另外安装任何东西。
+脚本用 Windows 自带的 PowerShell 5.1，不需要另外安装任何东西。也可以不用脚本，直接选中字体文件，右键选"安装"。
 
 ### 字形规则（硬性）
 
@@ -197,7 +188,7 @@
 
 ### 已知问题 / 下一步
 
-- **Windows 实机测试**：安装、卸载脚本只在 Linux 上的 PowerShell 7 里检查过语法和查找逻辑，还没有在真实的 Windows 上运行过。
+- **Windows 实机测试**：安装脚本只在 Linux 上的 PowerShell 7 里检查过语法，还没有在真实的 Windows 上运行过。
 - **Hinting**：字体没有 hinting，Windows 小字号下西文可能略虚。之后评估是否用 ttfautohint 处理西文部分。
 - **行高**：hhea 为 1000 / −200（macOS 行高 1.2）。win 为 1160 / 341，九个字重相同（Windows GDI 程序里行高约 1.5）。这两组数值沿用思源的做法。
 - **体积**：发布版可以把 post 表改为 format 3（去掉字形名称）以减小体积，另外提供网页用的 WOFF2。
@@ -232,7 +223,7 @@ REGIONS="SC" JOBS=4 scripts/build.sh  # 只构建简中
 | `scripts/check_shaping.py` | 用 HarfBuzz 检查 OpenType 功能 |
 | `scripts/check_counters.py` | 检查圆体有没有填掉字腔 |
 | `scripts/package.sh` | 按地区和家族打包到 `dist/`（含静态、可变字体、许可证和 Windows 脚本） |
-| `tools/windows/` | Windows 安装 / 卸载脚本 |
+| `tools/windows/` | Windows 安装脚本和字体包说明 |
 | `specimen/` | 样张文本、生成与渲染 |
 
 ### 许可

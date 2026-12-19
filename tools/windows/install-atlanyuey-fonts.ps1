@@ -1,7 +1,7 @@
 ﻿<#
   安装本脚本所在目录（含子目录）里所有 AtlanYuey*.ttf / .otf。
   默认只给当前用户安装（不需要管理员）；加 -AllUsers 给所有用户安装（需要管理员）。
-  建议先运行 uninstall-atlanyuey-fonts.bat 删除旧版本并重启。
+  装过旧版本的话，建议先在 设置 → 个性化 → 字体 里卸载旧版本并重启。
 
   用法：双击 install-atlanyuey-fonts.bat
         或 powershell -ExecutionPolicy Bypass -File install-atlanyuey-fonts.ps1 [-AllUsers] [-NoPause]
@@ -50,7 +50,7 @@ foreach ($f in $files) {
     try {
         Copy-Item -LiteralPath $f.FullName -Destination $target -Force
     } catch {
-        Write-Host "  无法覆盖（文件正在使用）  $($f.Name)：请先运行卸载脚本并重启" -ForegroundColor Red
+        Write-Host "  无法覆盖（文件正在使用）  $($f.Name)：请关闭正在使用它的程序，或卸载旧版本并重启后再试" -ForegroundColor Red
         continue
     }
     $kind = if ($f.Extension -ieq '.otf') { 'OpenType' } else { 'TrueType' }

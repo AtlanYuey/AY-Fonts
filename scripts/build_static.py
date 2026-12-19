@@ -1,8 +1,9 @@
-"""Build one static weight of ProtoSans: baked Inter Latin + Noto Sans CJK (Source Han Sans).
+"""Build one static weight of AtlanYuey-Sans: baked Inter Latin + Noto Sans CJK (Source Han Sans).
 
 Steps
   1. instance both variable fonts at matched weights (see match_weights.py)
-  2. scale Inter from 2048 to 1000 units per em
+  2. replace Inter's tabular 1 (which has a foot) by the footless proportional 1,
+     placed so its stem sits where the tabular 1's stem was; scale Inter to 1000 upm
   3. Latin/Greek/Cyrillic/etc. come from Inter, except code points the CJK font
      draws full-width (CJK punctuation, arrows, ...), which stay CJK
   4. merge, then restore the CJK font's vertical metrics and write new names
@@ -11,6 +12,7 @@ Usage:
   python3 -I build_static.py CJK-VF.ttf Inter-baked-VF.ttf CJK_WGHT INTER_WGHT STYLE OUT.ttf [--region SC]
 """
 import argparse
+import copy
 import os
 import sys
 import tempfile
@@ -23,8 +25,9 @@ from fontTools.ttLib import TTFont, newTable
 from fontTools.ttLib.scaleUpem import scale_upem
 from fontTools.varLib import instancer
 
-FAMILY = "ProtoSans"          # placeholder code name until the real name is chosen
-VERSION = 0.1
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from naming import set_names  # noqa: E402
+
 FULL_WIDTH = 1000
 
 
@@ -46,7 +49,10 @@ def pick_latin_codepoints(cjk, inter):
             continue
         is_letter = cp < 0x2100 and unicodedata.category(chr(cp)).startswith("L")
         g = cjk_cmap.get(cp)
-        if g is not None and cjk_hmtx[g][0] >= FULL_WIDTH and not is_letter and cp not in ALWAYS_LATIN:
+        # full-width forms are exact multiples of the em at every weight; proportional
+        # CJK glyphs (№ ...) change width with weight and must not decide per weight
+        full = cjk_hmtx[g][0] >= FULL_WIDTH and cjk_hmtx[g][0] % FULL_WIDTH == 0 if g else False
+        if full and not is_letter and cp not in ALWAYS_LATIN:
             kept_cjk.append(cp)                # CJK font draws it full-width: keep CJK form
             continue
         take.add(cp)
@@ -88,44 +94,54 @@ def add_vertical_metrics(latin, cjk):
     latin["vhea"] = vhea
 
 
-def set_names(font, region, style, weight_class):
-    family = f"{FAMILY} {region}"
-    ribbi = style in ("Regular", "Bold")
-    name = font["name"]
-    keep = {}
-    copyright_text = ("Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter). "
-                      "(c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.")
-    keep[0] = copyright_text
-    keep[1] = family if ribbi else f"{family} {style}"
-    keep[2] = style if ribbi else "Regular"
-    keep[3] = f"{VERSION:.3f};NONE;{FAMILY}{region}-{style}"
-    keep[4] = f"{family} {style}"
-    keep[5] = f"Version {VERSION:.3f}; M0 prototype"
-    keep[6] = f"{FAMILY}{region}-{style}"
-    keep[13] = ("This Font Software is licensed under the SIL Open Font License, Version 1.1. "
-                "This license is available with a FAQ at: https://openfontlicense.org")
-    keep[14] = "https://openfontlicense.org"
-    if not ribbi:
-        keep[16] = family
-        keep[17] = style
-    name.names = []
-    for nid, text in keep.items():
-        name.setName(text, nid, 3, 1, 0x409)
-        name.setName(text, nid, 1, 0, 0)
-    os2 = font["OS/2"]
-    os2.usWeightClass = weight_class
-    os2.achVendID = "NONE"
-    os2.fsSelection &= ~0b1100001            # clear ITALIC, BOLD, REGULAR
-    os2.fsSelection |= (1 << 5) if style == "Bold" else (1 << 6) if style == "Regular" else 0
-    font["head"].macStyle = 1 if style == "Bold" else 0
-    font["head"].fontRevision = VERSION
-    font["post"].formatType = 2.0
+def stem_center(glyph_set, name, y):
+    """x centre of the leftmost dark run at height y (simple scanline over the outline)."""
+    from fontTools.pens.recordingPen import DecomposingRecordingPen
+    rec = DecomposingRecordingPen(glyph_set)
+    glyph_set[name].draw(rec)
+    xs, prev, start = [], None, None
+    for op, args in rec.value:
+        if op == "moveTo":
+            start = prev = args[0]
+            continue
+        pts = [p for p in args if p is not None] if op != "closePath" else [start]
+        for pt in pts:
+            (x0, y0), (x1, y1) = prev, pt
+            if (y0 - y) * (y1 - y) < 0:
+                xs.append(x0 + (y - y0) * (x1 - x0) / (y1 - y0))
+            prev = pt
+    xs.sort()
+    return (xs[0] + xs[1]) / 2
+
+
+def footless_tabular_one(latin):
+    """Tabular 1 without the foot: the proportional 1, moved so that its stem sits
+    exactly where Inter put the stem of its tabular 1 (keeps Inter's optical centring)."""
+    glyf, hmtx = latin["glyf"], latin["hmtx"]
+    gs = latin.getGlyphSet()
+    cap = latin["OS/2"].sCapHeight
+    for prop, tab in (("one", "one.tf"), ("one.ss01", "one.tf.ss01")):
+        if prop not in glyf or tab not in glyf:
+            continue
+        dx = round(stem_center(gs, tab, cap * 0.5) - stem_center(gs, prop, cap * 0.5))
+        new = copy.deepcopy(glyf[prop])
+        if new.isComposite():
+            for comp in new.components:
+                comp.x += dx
+        else:
+            coords = new.coordinates
+            for i in range(len(coords)):
+                coords[i] = (coords[i][0] + dx, coords[i][1])
+        new.recalcBounds(glyf)
+        glyf[tab] = new
+        hmtx[tab] = (hmtx[tab][0], new.xMin)
 
 
 def build(cjk_vf, inter_vf, cjk_w, inter_w, style, out, region="SC", weight_class=None):
     print(f"[{style}] instancing CJK at {cjk_w}, Inter at {inter_w}", file=sys.stderr)
     cjk = instance(cjk_vf, cjk_w)
     latin = instance(inter_vf, inter_w)
+    footless_tabular_one(latin)
     scale_upem(latin, cjk["head"].unitsPerEm)
 
     take, kept = pick_latin_codepoints(cjk, latin)
@@ -181,6 +197,7 @@ def build(cjk_vf, inter_vf, cjk_w, inter_w, style, out, region="SC", weight_clas
         merged["BASE"] = base
 
     set_names(merged, region, style, weight_class or round(cjk_w))
+    merged["post"].formatType = 2.0
     merged.save(out)
     print(f"[{style}] wrote {out}: {len(merged.getGlyphOrder())} glyphs", file=sys.stderr)
 

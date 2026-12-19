@@ -17,7 +17,7 @@ from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.ttLib import TTFont
 
-CJK_WEIGHTS = [100, 300, 350, 400, 500, 700, 900]
+CJK_WEIGHTS = [100, 200, 300, 350, 400, 500, 600, 700, 800, 900]
 
 
 def glyph_bounds(gs, name):

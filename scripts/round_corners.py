@@ -6,9 +6,9 @@ come from two references:
     ends, outer corners about half a stroke width, inner corners nearly sharp;
   * Resource Han Rounded by Cyano Hao (MIT code, OFL fonts), whose method this is
     an independent Python re-implementation of, for TrueType outlines:
-      - every contour is rounded on its own and overlaps are kept, so a stroke end
-        hidden inside another stroke stays hidden and every weight keeps the same
-        point structure (needed for the variable font later);
+      - every contour is rounded on its own (here: static fonts unite overlapping
+        strokes first; the variable font cannot, and instead classifies the corners
+        where strokes meet, see junction_corners);
       - the rounding grows with the turning angle, r = R90 * (1 - cos θ): right
         angles get R90, sharp tips more, gentle bends almost nothing;
       - inner (concave) corners get a tiny fixed fillet;
@@ -25,6 +25,7 @@ import math
 import os
 import sys
 
+import numpy as np
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.removeOverlaps import removeOverlaps
@@ -37,6 +38,8 @@ INNER_RATIO = 0.08    # inner fillet / stem
 ANGLE_CAP = 1.6       # cap on (1 - cos θ) so sharp tips are not cut back too far
 MIN_TURN = math.radians(6)
 SKIP_RANGES = [(0x2500, 0x259F)]   # box drawing and block elements must stay square to connect
+JUNCTION_RATIO = 0.15  # variable fonts: radius of the ink-share circle / stem (junction_corners)
+TOUCH = 2.0            # variable fonts: a corner this close to another contour is at a junction
 
 
 # ---------------------------------------------------------------- geometry helpers
@@ -151,7 +154,7 @@ def signed_area(pts):
 
 # ---------------------------------------------------------------- 横折: extend short 横
 
-def extend_short_strokes(contours, stem):
+def extend_short_strokes(contours, stem, return_plan=False):
     """A 横 whose right end stops inside the top of a 竖 (same top line) is pushed to
     the 竖's right edge, so the outer corner of the 横折 is one clean corner."""
     ends, tops = [], []
@@ -167,21 +170,57 @@ def extend_short_strokes(contours, stem):
             if (abs(p[0] - q[0]) <= 1 and 0.3 * stem <= abs(p[1] - q[1]) <= 1.4 * stem
                     and abs(prev[1] - p[1]) <= 1 and abs(nxt[1] - q[1]) <= 1
                     and prev[0] < p[0] - 1 and nxt[0] < q[0] - 1):
-                ends.append((ci, i, (i + 1) % n, p[0], max(p[1], q[1])))
+                ends.append((ci, i, (i + 1) % n, p[0], min(p[1], q[1]), max(p[1], q[1])))
             if (abs(p[1] - q[1]) <= 1 and 0.3 * stem <= abs(p[0] - q[0]) <= 1.6 * stem
                     and abs(prev[0] - p[0]) <= 1 and abs(nxt[0] - q[0]) <= 1
                     and prev[1] < p[1] - 1 and nxt[1] < q[1] - 1):
-                tops.append((ci, min(p[0], q[0]), max(p[0], q[0]), p[1]))
-    changed = 0
-    for ci, i, j, x, ytop in ends:
-        for cj, xl, xr, yt in tops:
+                tops.append((ci, i, (i + 1) % n, min(p[0], q[0]), max(p[0], q[0]), p[1]))
+    plan = []
+    polys = {}
+    for ci, i, j, x, ybot, ytop in ends:
+        for cj, a, b, xl, xr, yt in tops:
             if cj != ci and abs(yt - ytop) <= 1 and xl < x < xr:
-                pts = contours[ci]
-                pts[i] = (xr, pts[i][1], True)
-                pts[j] = (xr, pts[j][1], True)
-                changed += 1
+                # the extension must stay inside the 竖: a short stroke whose top merely
+                # lines up with the 横 would let it run out into a counter (憰 in Black),
+                # and no outline may cross the extended area (the 22-unit counter of the
+                # 口 in 驚 in Black lies between the samples of the grid)
+                for k in range(len(contours)):
+                    if k not in polys and len(contours[k]) >= 3:
+                        polys[k] = _polygon(to_segments(contours[k]))
+                grid = np.array([(x + (xr - x) * u, ybot + (ytop - ybot) * w)
+                                 for u in (0.25, 0.5, 0.75) for w in (0.1, 0.5, 0.9)])
+                if np.all(_winding(grid, polys[cj]) != 0) and not _white_inside(
+                        [poly for k, poly in polys.items() if k != ci], x, xr, ybot, ytop):
+                    plan.append((ci, i, j, cj, a, b))
                 break
-    return changed
+    apply_extension(contours, plan)
+    return len(plan) if not return_plan else plan
+
+
+_SMALL_RING = np.array([(math.cos(a), math.sin(a)) for a in np.linspace(0, 2 * math.pi, 8, endpoint=False)])
+
+
+def _white_inside(polys, x0, x1, y0, y1):
+    """Whether an outline point strictly inside the box borders white: overlapping strokes
+    put points inside the box too, but those are surrounded by ink."""
+    for poly in polys:
+        pts = poly[(poly[:, 0] > x0 + 1) & (poly[:, 0] < x1 - 1)
+                   & (poly[:, 1] > y0 + 1) & (poly[:, 1] < y1 - 1)]
+        if len(pts):
+            ring = (pts[:, None, :] + 2.0 * _SMALL_RING[None]).reshape(-1, 2)
+            if np.any(sum(_winding(ring, q) for q in polys) == 0):
+                return True
+    return False
+
+
+def apply_extension(contours, plan):
+    """Move the 横 end (points i, j of contour ci) to the right edge of the 竖 top
+    (points a, b of contour cj), measured in these contours: works for every master."""
+    for ci, i, j, cj, a, b in plan:
+        xr = max(contours[cj][a][0], contours[cj][b][0])
+        pts = contours[ci]
+        pts[i] = (xr, pts[i][1], True)
+        pts[j] = (xr, pts[j][1], True)
 
 
 # ---------------------------------------------------------------- rounding
@@ -278,14 +317,15 @@ def drop_redundant(pts):
     return pts
 
 
-def write_contours(glyph, contours):
+def write_contours(glyph, contours, optimize=True):
     from array import array
     from fontTools.ttLib.tables import ttProgram
     from fontTools.ttLib.tables._g_l_y_f import GlyphCoordinates
     overlap = glyph.flags[0] & 0x40 if len(glyph.flags) else 0   # keep OVERLAP_SIMPLE
     coords, flags, ends = [], [], []
     for pts in contours:
-        for x, y, on in drop_redundant([(round(x), round(y), on) for x, y, on in pts]):
+        pts = [(round(x), round(y), on) for x, y, on in pts]
+        for x, y, on in (drop_redundant(pts) if optimize else pts):
             coords.append((x, y))
             flags.append(1 if on else 0)
         ends.append(len(coords) - 1)
@@ -342,6 +382,212 @@ def round_font(font, names=None, merge=True):
         g.recalcBounds(glyf)
         hmtx[name] = (hmtx[name][0], g.xMin)
     return stem, r90, r_in, extended
+
+
+# ------------------------------------------------- variable fonts: corners at stroke junctions
+# The variable font cannot unite overlapping strokes (the union differs from master to master).
+# A stroke whose end sits inside or flush against another stroke would then get its own round
+# end there and leave a notch at the junction. Corners that touch another contour are therefore
+# rounded the way the united outline of the static fonts is: the share of a small circle around
+# the corner that is ink gives the union's angle there (share x 360 degrees inside the ink).
+# Below one half it is an outer corner, rounded by that angle; above, an inner corner (small
+# fillet); all ink means hidden and a share near one half a straight edge: both stay square.
+SQUARE, CONCAVE, CONVEX = "square", "concave", "convex"
+
+
+def _polygon(segs):
+    pts = []
+    for sg in segs:
+        pts.append(sg.p0)
+        if sg.ctrl is not None:
+            pts += [sg.point(t) for t in (0.25, 0.5, 0.75)]
+    return np.asarray(pts, float)
+
+
+def _winding(v, poly):
+    """Winding numbers of points v (n, 2) around the closed polygon poly (m, 2)."""
+    a, b = poly, np.roll(poly, -1, axis=0)
+    x, y = v[:, :1], v[:, 1:]
+    cross = (b[:, 0] - a[:, 0]) * (y - a[:, 1]) - (x - a[:, 0]) * (b[:, 1] - a[:, 1])
+    up = (a[:, 1] <= y) & (b[:, 1] > y) & (cross > 0)
+    down = (a[:, 1] > y) & (b[:, 1] <= y) & (cross < 0)
+    return up.sum(1) - down.sum(1)
+
+
+def _distance(v, poly):
+    a = poly
+    ab = np.roll(poly, -1, axis=0) - a
+    ap = v[:, None, :] - a[None, :, :]
+    t = np.clip((ap * ab).sum(2) / np.maximum((ab * ab).sum(1), 1e-12), 0, 1)
+    return np.linalg.norm(ap - t[..., None] * ab, axis=2).min(1)
+
+
+_RING = np.array([(math.cos(a), math.sin(a)) for a in np.linspace(0, 2 * math.pi, 48, endpoint=False)])
+
+
+def junction_corners(contour_segs, rho, touch=TOUCH):
+    """Per contour, {vertex index: (SQUARE | CONCAVE | CONVEX, turning angle)} for vertices
+    (segment starts) that touch another contour (within `touch`, or inside it), from the ink
+    share of a circle of radius rho around them."""
+    polys = [_polygon(sg) if sg else None for sg in contour_segs]
+    live = [ci for ci, p in enumerate(polys) if p is not None and len(p) >= 3]
+    out = [{} for _ in contour_segs]
+    if len(live) < 2:
+        return out
+    boxes = {ci: (polys[ci].min(0), polys[ci].max(0)) for ci in live}
+    found = []  # (contour, vertex index, point)
+    for ci in live:
+        v = np.array([sg.p0 for sg in contour_segs[ci]], float)
+        near = np.zeros(len(v), bool)
+        for cj in live:
+            if cj == ci:
+                continue
+            lo, hi = boxes[cj][0] - touch, boxes[cj][1] + touch
+            m = ~near & np.all((v >= lo) & (v <= hi), axis=1)
+            if m.any():
+                near[m] |= (_winding(v[m], polys[cj]) != 0) | (_distance(v[m], polys[cj]) <= touch)
+        found += [(ci, int(j), v[j]) for j in np.nonzero(near)[0]]
+    if not found:
+        return out
+    pts = np.array([f[2] for f in found])
+    rings = (pts[:, None, :] + rho * _RING[None]).reshape(-1, 2)
+    wn = np.zeros(len(rings), int)
+    for cj in live:
+        lo, hi = boxes[cj][0] - rho, boxes[cj][1] + rho
+        m = np.repeat(np.all((pts >= lo) & (pts <= hi), axis=1), len(_RING))
+        if m.any():
+            wn[m] += _winding(rings[m], polys[cj])
+    shares = (wn != 0).reshape(len(pts), len(_RING)).mean(1)
+    for (ci, j, _), share in zip(found, shares):
+        turn = abs(math.pi - 2 * math.pi * float(share))
+        if share >= 0.9 or turn < MIN_TURN:
+            out[ci][j] = (SQUARE, 0.0)
+        elif share > 0.5:
+            out[ci][j] = (CONCAVE, turn)
+        else:
+            out[ci][j] = (CONVEX, turn)
+    return out
+
+
+def round_contour_masters(masters, r90s, r_ins, ink_right, default=0, junctions=None):
+    """Round one contour in several point-compatible masters so that the results stay
+    point-compatible. Each master gets its own radii (its stem, its angles, and, at vertices
+    that touch another contour in that master, the junction class from junction_corners);
+    a vertex gets a four-point fillet in every master if any master rounds it (radius 0
+    elsewhere), and nothing is merged or dropped. Convexity of ordinary corners comes from
+    the default master."""
+    junctions = junctions or [{} for _ in masters]
+    segs_m = [to_segments(p) for p in masters]
+    n = len(segs_m[default])
+    if n < 2 or any(len(sg) != n for sg in segs_m):
+        return masters
+    own_turn, convex = [False] * n, [False] * n
+    for j in range(n):
+        for m, segs in enumerate(segs_m):
+            d_in, d_out = segs[j - 1].tangent(1.0), segs[j].tangent(0.0)
+            cos_t = max(-1.0, min(1.0, d_in[0] * d_out[0] + d_in[1] * d_out[1]))
+            if math.acos(cos_t) >= MIN_TURN:
+                own_turn[j] = True
+            if m == default:
+                cross = d_in[0] * d_out[1] - d_in[1] * d_out[0]
+                convex[j] = (cross < 0) == ink_right
+    radii = []
+    for segs, r90, r_in, junc in zip(segs_m, r90s, r_ins, junctions):
+        radius = []
+        for j in range(n):
+            kind, union_turn = junc.get(j, (None, None))
+            if kind == SQUARE:
+                radius.append(0.0)
+            elif kind == CONCAVE:
+                radius.append(r_in)
+            elif kind == CONVEX:      # the united outline turns by union_turn here
+                radius.append(r90 * min(1 - math.cos(union_turn), ANGLE_CAP))
+            elif own_turn[j]:
+                d_in, d_out = segs[j - 1].tangent(1.0), segs[j].tangent(0.0)
+                cos_t = max(-1.0, min(1.0, d_in[0] * d_out[0] + d_in[1] * d_out[1]))
+                radius.append(r90 * min(1 - cos_t, ANGLE_CAP) if convex[j] else r_in)
+            else:
+                radius.append(0.0)
+        radii.append(radius)
+    turn = [any(r[j] > 0 for r in radii) for j in range(n)]
+    results = []
+    for segs, radius in zip(segs_m, radii):
+        cuts = []
+        for j, sg in enumerate(segs):
+            t1 = sg.t_at_distance(radius[j])
+            t2 = sg.t_at_distance(radius[(j + 1) % n], from_end=True)
+            if t1 > t2:
+                t1 = t2 = t1 / (t1 + (1 - t2))
+            cuts.append((t1, t2))
+        out = []
+        for j, sg in enumerate(segs):
+            prev, (pt1, pt2) = segs[j - 1], cuts[j - 1]
+            t1, t2 = cuts[j]
+            vertex = sg.p0
+            if turn[j]:
+                a, b = prev.point(pt2), sg.point(t1)
+                da, db = prev.tangent(pt2), sg.tangent(t1)
+                phi = math.acos(max(-1.0, min(1.0, da[0] * db[0] + da[1] * db[1])))
+                if 1e-3 < phi < math.pi - 1e-3:
+                    k = math.tan(phi / 4) / math.tan(phi / 2)
+                else:
+                    k = 0.5 if phi >= math.pi - 1e-3 else 0.0
+                c1 = add(a, mul(da, length(sub(vertex, a)) * k))
+                c2 = sub(b, mul(db, length(sub(vertex, b)) * k))
+                out += [(a[0], a[1], True), (c1[0], c1[1], False), (c2[0], c2[1], False), (b[0], b[1], True)]
+            else:
+                out.append((vertex[0], vertex[1], True))
+            if sg.ctrl is not None:
+                c = sg.sub_control(t1, max(t1, t2))
+                out.append((c[0], c[1], False))
+        results.append(out)
+    return results
+
+
+def round_font_masters(fonts, default=0, names=None):
+    """Round point-compatible masters of a variable font (see round_contour_masters).
+    Overlapping stroke contours are kept; the 横折 extension is planned on the default
+    master and applied to all; junctions (junction_corners) are found in each master."""
+    stems = [stem_width(f) for f in fonts]
+    r90s = [END_RATIO * st for st in stems]
+    r_ins = [max(4.0, INNER_RATIO * st) for st in stems]
+    base = fonts[default]
+    glyf_d = base["glyf"]
+    cmap = base.getBestCmap()
+    skip = {g for cp, g in cmap.items() if any(lo <= cp <= hi for lo, hi in SKIP_RANGES)}
+    todo = [nm for nm in (names or base.getGlyphOrder())
+            if nm not in skip and glyf_d[nm].numberOfContours > 0]
+    done = skipped = 0
+    for name in todo:
+        cs = [contours_of(f["glyf"][name], f["glyf"]) for f in fonts]
+        shape = [[p[2] for p in c] for c in cs[default]]
+        if any([[p[2] for p in c] for c in other] != shape for other in cs):
+            skipped += 1
+            continue
+        plan = extend_short_strokes(cs[default], stems[default], return_plan=True)
+        for m, c in enumerate(cs):
+            if m != default:
+                apply_extension(c, plan)
+        largest = max(range(len(cs[default])), key=lambda i: abs(signed_area(cs[default][i])))
+        ink_right = signed_area(cs[default][largest]) < 0
+        if len(cs[default]) > 1:
+            junctions = [junction_corners([to_segments(c) for c in cs[m]], JUNCTION_RATIO * stems[m])
+                         for m in range(len(fonts))]
+        else:
+            junctions = [[{}] for _ in fonts]
+        new = [[] for _ in fonts]
+        for ci in range(len(cs[default])):
+            rounded = round_contour_masters([c[ci] for c in cs], r90s, r_ins, ink_right, default,
+                                            [junctions[m][ci] for m in range(len(fonts))])
+            for m in range(len(fonts)):
+                new[m].append(rounded[m])
+        for m, f in enumerate(fonts):
+            g = f["glyf"][name]
+            write_contours(g, new[m], optimize=False)
+            g.recalcBounds(f["glyf"])
+            f["hmtx"][name] = (f["hmtx"][name][0], g.xMin)
+        done += 1
+    return done, skipped, stems
 
 
 def main():

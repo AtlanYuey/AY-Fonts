@@ -1,4 +1,4 @@
-"""Write specimen/m0.html: rule checks plus UI, long-form and subtitle scenarios."""
+"""Write specimen/specimen.html: rule checks, UI, long-form, subtitles, weights, regions, variable."""
 import html
 import os
 import sys
@@ -7,12 +7,26 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import sample_text as T  # noqa: E402
 
-STYLES = ["Regular", "Medium", "SemiBold", "Bold"]
+sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
+from naming import REGIONS, WEIGHTS, family_name, ps_family, ps_name  # noqa: E402
+
+STYLES = [s for s, _ in WEIGHTS]
 FACES = {"NOTO": "../sources/download/NotoSansSC-VF.ttf"}
 for _s in STYLES:
-    FACES[f"H-{_s}"] = f"../build/fonts/AtlanYueySansSC-{_s}.ttf"          # 黑体 (gothic)
-    FACES[f"Y-{_s}"] = f"../build/fonts/AtlanYueySansRoundedSC-{_s}.ttf"   # 圆体 (rounded)
-HEI, YUAN = "AtlanYuey-Sans SC", "AtlanYuey-Sans Rounded SC"
+    FACES[f"H-{_s}"] = f"../build/fonts/SC/{ps_name('SC', _s)}.ttf"                # 黑体 (gothic)
+    FACES[f"Y-{_s}"] = f"../build/fonts/SC/{ps_name('SC', _s, rounded=True)}.ttf"  # 圆体 (rounded)
+for _r in REGIONS:
+    FACES[f"H-{_r}"] = f"../build/fonts/{_r}/{ps_name(_r, 'Regular')}.ttf"
+    FACES[f"Y-{_r}"] = f"../build/fonts/{_r}/{ps_name(_r, 'Regular', rounded=True)}.ttf"
+FACES["H-VF"] = f"../build/fonts/SC/{ps_family('SC', variable=True)}.ttf"
+FACES["Y-VF"] = f"../build/fonts/SC/{ps_family('SC', rounded=True, variable=True)}.ttf"
+HEI, YUAN = family_name("SC"), family_name("SC", rounded=True)
+
+# Characters whose standard form differs between the regions, then a line in each script.
+REGION_CHARS = "骨 直 角 次 令 写 返 述 叶 门 鼻"
+REGION_LINE = {"SC": "简体中文", "TC": "繁體中文（臺灣）", "HK": "繁體中文（香港）",
+               "JP": "日本語のテキスト", "KR": "한국어 텍스트"}
+VF_WEIGHTS = [100, 250, 400, 550, 700, 900]
 
 e = html.escape
 
@@ -52,8 +66,20 @@ def main():
 <td style="font-family:'{fam}'" class="nums">1111.11<br>8888.88<br>¥1,280.00</td></tr>"""
 
     ladder = "".join(
-        f"""<tr><td class="lab">{st}</td><td style="font-family:'H-{st}'">黑体 永国慧 Rag 1280</td>
-<td style="font-family:'Y-{st}'">圆体 永国慧 Rag 1280</td></tr>""" for st in STYLES)
+        f"""<tr><td class="lab">{st} {w}</td><td style="font-family:'H-{st}'">黑体 永国慧 Rag 1280</td>
+<td style="font-family:'Y-{st}'">圆体 永国慧 Rag 1280</td></tr>""" for st, w in WEIGHTS)
+
+    regions = "".join(
+        f"""<tr><td class="lab">{e(family_name(r))}</td>
+<td style="font-family:'H-{r}'">{REGION_CHARS}<div class="loc">{e(REGION_LINE[r])}</div></td>
+<td style="font-family:'Y-{r}'">{REGION_CHARS}<div class="loc">{e(REGION_LINE[r])}</div></td></tr>"""
+        for r in REGIONS)
+
+    variable = "".join(
+        f"""<tr><td class="lab">wght {w}</td>
+<td style="font-family:'H-VF';font-variation-settings:'wght' {w}">永国慧 Rag 1280</td>
+<td style="font-family:'Y-VF';font-variation-settings:'wght' {w}">永国慧 Rag 1280</td></tr>"""
+        for w in VF_WEIGHTS)
 
     page = f"""<!doctype html><html><head><meta charset="utf-8"><style>
 {faces}
@@ -75,6 +101,7 @@ table{{border-collapse:collapse;background:#fff}} td{{padding:10px 18px;border-b
   text-shadow:{outline()}}}
 .mix{{background:#fff;padding:14px 22px;border-radius:14px;font-size:46px;width:776px}}
 .ladder td{{font-size:34px;padding:8px 18px}}
+.regions td{{font-size:30px;padding:10px 18px;letter-spacing:.05em}} .loc{{font-size:17px;color:#666;letter-spacing:0;margin-top:4px}}
 </style></head><body>
 <h2>1　字形规则：I 无衬线、l 带尾、g 单层、数字等宽（黄底右对齐）</h2>
 <table>{check_rows}</table>
@@ -93,10 +120,16 @@ table{{border-collapse:collapse;background:#fff}} td{{padding:10px 18px;border-b
 <div class="grid"><div class="mix" style="font-family:'H-Regular'">字体 Typography 2026 年 Il1 混排</div>
 <div class="mix" style="font-family:'Y-Regular'">字体 Typography 2026 年 Il1 混排</div></div>
 
-<h2>6　字重：Regular / Medium / SemiBold / Bold</h2>
+<h2>6　字重：Thin 到 Black 九档（左黑体，右圆体）</h2>
 <table class="ladder">{ladder}</table>
+
+<h2>7　地区字形：同一批字在五个地区版本里的写法（Regular）</h2>
+<table class="regions">{regions}</table>
+
+<h2>8　可变字体：{e(family_name("SC", variable=True))} / {e(family_name("SC", rounded=True, variable=True))}，任意字重</h2>
+<table class="ladder">{variable}</table>
 </body></html>"""
-    with open(os.path.join(HERE, "m0.html"), "w", encoding="utf-8") as f:
+    with open(os.path.join(HERE, "specimen.html"), "w", encoding="utf-8") as f:
         f.write(page)
 
 

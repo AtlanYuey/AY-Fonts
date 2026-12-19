@@ -3,3 +3,4 @@ build/
 specimen/out/
 specimen/*.html
 __pycache__/
+dist/

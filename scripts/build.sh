@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Full build: AtlanYuey-Sans (gothic) and AtlanYuey-Sans Rounded for SC TC HK JP KR,
+# 9 static weights each, variable fonts, and the specimen page.
+#   JOBS=4 scripts/build.sh            everything
+#   REGIONS="SC" scripts/build.sh      one region
+set -euo pipefail
+cd "$(dirname "$0")/.."
+JOBS=${JOBS:-4}
+REGIONS=${REGIONS:-"SC TC HK JP KR"}
+WEIGHTS="Thin:100 ExtraLight:200 Light:300 Regular:400 Medium:500 SemiBold:600 Bold:700 ExtraBold:800 Black:900"
+
+scripts/fetch_sources.sh
+mkdir -p build/intermediate build/fonts specimen/out
+INTER=build/intermediate/Inter-baked-VF.ttf
+python3 -I scripts/bake_inter.py sources/download/inter/InterVariable.ttf "$INTER"
+python3 -I scripts/match_weights.py sources/download/NotoSansSC-VF.ttf "$INTER" > build/intermediate/weight_map.json
+
+for r in $REGIONS; do for sw in $WEIGHTS; do echo "$r ${sw%%:*} ${sw##*:}"; done; done \
+  | xargs -P "$JOBS" -L 1 scripts/build_one.sh
+
+for r in $REGIONS; do
+  python3 -I scripts/build_vf.py "$r"
+  python3 -I scripts/build_vf.py "$r" --rounded
+done
+
+python3 specimen/make_specimen.py
+node specimen/render.js specimen/specimen.html docs/specimen.png 1760 2
+echo "done: build/fonts/<region>/, docs/specimen.png"

@@ -5,13 +5,15 @@ theirs after the family name, so all of them can be installed side by side:
 
     AtlanYuey-Sans                    AtlanYueySans-Regular.ttf
     AtlanYuey-Sans TC / HK / JP / KR  AtlanYueySansTC-Regular.ttf ...
-    AtlanYuey-Sans Rounded (TC ...)   AtlanYueySansRounded-Regular.ttf ...
+    AtlanYuey-Sans-R (TC ...)         AtlanYueySansR-Regular.ttf ...      (rounded)
     AtlanYuey-Sans Variable (TC ...)  AtlanYueySansVariable.ttf ...
-    AtlanYuey-Sans Rounded Variable   AtlanYueySansRoundedVariable.ttf ...
+    AtlanYuey-Sans-R Variable         AtlanYueySansRVariable.ttf ...
 """
 
 FAMILY = "AtlanYuey-Sans"
 PS_FAMILY = "AtlanYueySans"
+ROUNDED = "-R"            # the rounded family is AtlanYuey-Sans-R (short to write)
+PS_ROUNDED = "R"
 VENDOR_ID = "ATLY"
 VERSION = 1.0
 VERSION_NOTE = "SC TC HK JP KR, 9 weights, variable"
@@ -38,12 +40,12 @@ def _suffix(region):
 
 
 def family_name(region, rounded=False, variable=False):
-    parts = [FAMILY] + (["Rounded"] if rounded else []) + (["Variable"] if variable else [])
+    parts = [FAMILY + (ROUNDED if rounded else "")] + (["Variable"] if variable else [])
     return " ".join(parts + ([_suffix(region)] if _suffix(region) else []))
 
 
 def ps_family(region, rounded=False, variable=False):
-    return (PS_FAMILY + ("Rounded" if rounded else "") + ("Variable" if variable else "")
+    return (PS_FAMILY + (PS_ROUNDED if rounded else "") + ("Variable" if variable else "")
             + _suffix(region))
 
 

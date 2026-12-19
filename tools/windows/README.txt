@@ -18,7 +18,7 @@
   AtlanYuey-Sans                简体中文（默认）
   AtlanYuey-Sans TC / HK        繁体中文（台湾 / 香港）
   AtlanYuey-Sans JP / KR        日文 / 韩文
-  AtlanYuey-Sans Rounded ...    对应的圆体
+  AtlanYuey-Sans-R ...          对应的圆体（R = Rounded）
   在 Word 里选 "AtlanYuey-Sans" 再按加粗得到 Bold；其他字重显示为
   "AtlanYuey-Sans Medium" 等单独的名字。
 

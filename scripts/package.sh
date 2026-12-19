@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Zip the built fonts for distribution, one archive per region and family:
-#   dist/AtlanYuey-Sans-<ver>.zip, dist/AtlanYuey-Sans-Rounded-<ver>.zip   (简体中文)
-#   dist/AtlanYuey-Sans-TC-<ver>.zip, dist/AtlanYuey-Sans-Rounded-TC-<ver>.zip, ...
+#   dist/AtlanYuey-Sans-<ver>.zip, dist/AtlanYuey-Sans-R-<ver>.zip   (简体中文)
+#   dist/AtlanYuey-Sans-TC-<ver>.zip, dist/AtlanYuey-Sans-R-TC-<ver>.zip, ...
 # Each font archive holds static/ (9 weights), variable/, OFL.txt, README.txt and the
 # Windows install script.
 set -euo pipefail

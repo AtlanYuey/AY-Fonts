@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Full build: AtlanYuey-Sans (gothic) and AtlanYuey-Sans Rounded for SC TC HK JP KR,
+# Full build: AtlanYuey-Sans (gothic) and AtlanYuey-Sans-R (rounded) for SC TC HK JP KR,
 # 9 static weights each, variable fonts, Latin hints for the statics, and the specimen page.
 #   JOBS=4 scripts/build.sh            everything
 #   REGIONS="SC" scripts/build.sh      one region

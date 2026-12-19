@@ -1,4 +1,4 @@
-"""Build AtlanYuey-Sans Rounded from a static AtlanYuey-Sans font (黑体为底的圆体).
+"""Build AtlanYuey-Sans-R (rounded) from a static AtlanYuey-Sans font (黑体为底的圆体).
 
 The rounded style keeps the gothic skeleton and only softens corners. Its rules
 come from two references:

@@ -5,11 +5,11 @@ AtlanYuey-Sans {VERSION}：以 Inter 为西文、思源黑体（Noto Sans CJK）
 | 文件 | 内容 |
 |---|---|
 | `AtlanYuey-Sans-{VERSION}.zip` | 黑体，简体中文（默认） |
-| `AtlanYuey-Sans-Rounded-{VERSION}.zip` | 圆体，简体中文（默认） |
-| `AtlanYuey-Sans-TC-{VERSION}.zip` / `…-Rounded-TC-…` | 繁体中文（台湾） |
-| `AtlanYuey-Sans-HK-{VERSION}.zip` / `…-Rounded-HK-…` | 繁体中文（香港） |
-| `AtlanYuey-Sans-JP-{VERSION}.zip` / `…-Rounded-JP-…` | 日文 |
-| `AtlanYuey-Sans-KR-{VERSION}.zip` / `…-Rounded-KR-…` | 韩文 |
+| `AtlanYuey-Sans-R-{VERSION}.zip` | 圆体，简体中文（默认） |
+| `AtlanYuey-Sans-TC-{VERSION}.zip` / `AtlanYuey-Sans-R-TC-{VERSION}.zip` | 繁体中文（台湾） |
+| `AtlanYuey-Sans-HK-{VERSION}.zip` / `AtlanYuey-Sans-R-HK-{VERSION}.zip` | 繁体中文（香港） |
+| `AtlanYuey-Sans-JP-{VERSION}.zip` / `AtlanYuey-Sans-R-JP-{VERSION}.zip` | 日文 |
+| `AtlanYuey-Sans-KR-{VERSION}.zip` / `AtlanYuey-Sans-R-KR-{VERSION}.zip` | 韩文 |
 
 简体版覆盖 GB2312、GBK、通用规范汉字表 8105 字和 Big5，中日韩混排时优先用简体版。每个压缩包里有：
 

@@ -8,7 +8,7 @@
 
 ### 做了什么
 
-- **两套字体**：黑体 AtlanYuey-Sans 和圆体 AtlanYuey-Sans Rounded。
+- **两套字体**：黑体 AtlanYuey-Sans 和圆体 AtlanYuey-Sans-R（R 即 Rounded）。
   - 圆体是在黑体上把笔画端头和拐角磨圆，字形和字宽与黑体完全一致。
   - 两套可以直接互换，排版不会变。
 - **五个地区版本**：简体中文（默认）、繁体中文（台湾 TC、香港 HK）、日文 JP、韩文 KR。各用本地区的汉字写法。
@@ -60,11 +60,11 @@
 | 文件 | 内容 |
 |---|---|
 | `AtlanYuey-Sans-1.0.zip` | 黑体，简体中文 |
-| `AtlanYuey-Sans-Rounded-1.0.zip` | 圆体，简体中文 |
-| `AtlanYuey-Sans-TC-1.0.zip` / `AtlanYuey-Sans-Rounded-TC-1.0.zip` | 繁体中文（台湾） |
-| `AtlanYuey-Sans-HK-1.0.zip` / `AtlanYuey-Sans-Rounded-HK-1.0.zip` | 繁体中文（香港） |
-| `AtlanYuey-Sans-JP-1.0.zip` / `AtlanYuey-Sans-Rounded-JP-1.0.zip` | 日文 |
-| `AtlanYuey-Sans-KR-1.0.zip` / `AtlanYuey-Sans-Rounded-KR-1.0.zip` | 韩文 |
+| `AtlanYuey-Sans-R-1.0.zip` | 圆体，简体中文 |
+| `AtlanYuey-Sans-TC-1.0.zip` / `AtlanYuey-Sans-R-TC-1.0.zip` | 繁体中文（台湾） |
+| `AtlanYuey-Sans-HK-1.0.zip` / `AtlanYuey-Sans-R-HK-1.0.zip` | 繁体中文（香港） |
+| `AtlanYuey-Sans-JP-1.0.zip` / `AtlanYuey-Sans-R-JP-1.0.zip` | 日文 |
+| `AtlanYuey-Sans-KR-1.0.zip` / `AtlanYuey-Sans-R-KR-1.0.zip` | 韩文 |
 
 不确定选哪个，就选简体版。
 
@@ -76,7 +76,8 @@
 
 **字体名称**：
 
-- 简体版叫 "AtlanYuey-Sans"，其他地区加后缀，如 "AtlanYuey-Sans TC"。
+- 黑体叫 "AtlanYuey-Sans"，圆体叫 "AtlanYuey-Sans-R"。
+- 简体版不带后缀，其他地区加后缀，如 "AtlanYuey-Sans TC"、"AtlanYuey-Sans-R TC"。
 - 在 Word 里选 "AtlanYuey-Sans" 再按加粗，得到的是 Bold。
 - 其他字重在 Windows 里显示为单独的名字，如 "AtlanYuey-Sans Medium"。
 

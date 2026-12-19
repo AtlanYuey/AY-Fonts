@@ -1,0 +1,4 @@
+fonttools[ufo]>=4.55
+skia-pathops>=0.8
+uharfbuzz>=0.40
+brotli

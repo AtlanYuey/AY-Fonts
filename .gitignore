@@ -1,0 +1,5 @@
+sources/download/
+build/
+specimen/out/
+specimen/*.html
+__pycache__/

@@ -3,9 +3,10 @@
 #
 # Runs when a push to main changes the build (scripts, Windows tools,
 # requirements, licence, this workflow or the release notes), or by hand from
-# the Actions tab ("Run workflow"). The release is v<VERSION> (scripts/naming.py):
-# a new version gets a new release; the same version is updated in place
-# (tag moved to the new commit, zips replaced, notes rewritten).
+# the Actions tab ("Run workflow"). Each region is built, checked and packaged
+# on its own runner at the same time; a last job publishes all zips as release
+# v<VERSION> (scripts/naming.py): a new version gets a new release, the same
+# version is updated in place (tag moved to the new commit, zips replaced).
 name: Build and release
 
 on:
@@ -28,9 +29,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  release:
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        region: [SC, TC, HK, JP, KR]
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
 
@@ -49,27 +54,46 @@ jobs:
           key: sources-${{ hashFiles('scripts/fetch_sources.sh') }}
 
       - name: Build fonts
-        run: SPECIMEN=0 JOBS=4 VF_JOBS=3 scripts/build.sh
+        run: REGIONS=${{ matrix.region }} SPECIMEN=0 JOBS=4 VF_JOBS=2 scripts/build.sh
 
       - name: Check fonts
-        run: python3 -I scripts/check_fonts.py
+        run: python3 -I scripts/check_fonts.py ${{ matrix.region }}
 
       - name: Check rounded counters (Black)
         run: |
-          for r in SC TC HK JP KR; do
-            g=build/fonts/$r/$(python3 -I scripts/naming.py psname "$r" Black).ttf
-            y=build/fonts/$r/$(python3 -I scripts/naming.py psname "$r" Black rounded).ttf
-            echo "$r"
-            python3 -I scripts/check_counters.py "$g" "$y"
-          done
+          r=${{ matrix.region }}
+          python3 -I scripts/check_counters.py \
+            "build/fonts/$r/$(python3 -I scripts/naming.py psname "$r" Black).ttf" \
+            "build/fonts/$r/$(python3 -I scripts/naming.py psname "$r" Black rounded).ttf"
 
       - name: Package
-        run: scripts/package.sh
+        run: REGIONS=${{ matrix.region }} scripts/package.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zips-${{ matrix.region }}
+          path: dist/*.zip
+          compression-level: 0
+          retention-days: 2
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: zips-*
+          path: dist
+          merge-multiple: true
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          ls -l dist
+          test "$(ls dist/*.zip | wc -l)" -eq 10
           ver=$(python3 -I -c "import sys; sys.path.insert(0, 'scripts'); from naming import VERSION; print(f'{VERSION:.1f}')")
           tag="v$ver"
           sed "s/{VERSION}/$ver/g" .github/release-notes.md > "$RUNNER_TEMP/notes.md"

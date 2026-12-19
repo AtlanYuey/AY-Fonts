@@ -34,7 +34,9 @@ AtlanYuey-Sans {VERSION}：以 Inter 为西文、思源黑体（Noto Sans CJK）
 
 ## 安装（Windows）
 
-解压后运行 `install-atlanyuey-fonts.bat`，或者选中字体文件右键"安装"。装过旧版本的话，先在 设置 → 个性化 → 字体 里卸载旧版本并重启。
+解压后双击 `install-for-all-users.bat`（推荐，给所有用户安装，会请求管理员权限），或者 `install-for-current-user.bat`（只装给当前用户）。也可以打开 `static` 文件夹全选，右键"为所有用户安装"。装过旧版本的话，先在 设置 → 个性化 → 字体 里卸载旧版本并重启。
+
+平时写简体中文，装简体版的黑体和圆体就够了；字体里没有的字（比如韩文）Windows 会用系统字体补上。
 
 安装脚本还没有在真实的 Windows 上运行过（只在 PowerShell 7 里检查过语法）。
 

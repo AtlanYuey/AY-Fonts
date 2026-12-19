@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Full build: AtlanYuey-Sans (gothic) and AtlanYuey-Sans Rounded for SC TC HK JP KR,
-# 9 static weights each, variable fonts, and the specimen page.
+# 9 static weights each, variable fonts, Latin hints for the statics, and the specimen page.
 #   JOBS=4 scripts/build.sh            everything
 #   REGIONS="SC" scripts/build.sh      one region
 set -euo pipefail
@@ -22,6 +22,10 @@ for r in $REGIONS; do
   python3 -I scripts/build_vf.py "$r"
   python3 -I scripts/build_vf.py "$r" --rounded
 done
+
+# Latin hints for the static fonts, after the variable fonts (built unhinted)
+for r in $REGIONS; do ls build/fonts/"$r"/*.ttf; done | grep -v "Variable\.ttf$" \
+  | xargs -P "$JOBS" -n 1 python3 -I scripts/hint_latin.py
 
 python3 specimen/make_specimen.py
 node specimen/render.js specimen/specimen.html docs/specimen.png 1760 2

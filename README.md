@@ -58,12 +58,24 @@
 | a | 保留 Inter 默认的双层 a（小字号、字幕里不易和 o 混淆） |
 | 数字等宽 | Inter 的 tnum 数字固化为默认；标点仍为比例宽度，正文间距不变；`pnum` 可切回比例数字 |
 | 数字宽度 | Inter 的等宽数字宽 0.647 em，日期、价格显得松散。改为 0.600 em：数字取自略粗的 Inter（如 Medium 取 587），水平收窄 8%，竖笔粗细不变，两侧留白只少约 6 单位 |
+| 数字字形 | 1 用 Inter 的弯旗写法（cv01），6、9 用开口写法（cv03、cv04），小字号下 6/8/9 更好分；4 保持封口，3 保持圆顶（Inter 默认）。上下标、分数同步（圈码 ①⑥⑨ 是全角字符，取自思源） |
+| 弯旗 1 的修整 | Inter 的弯旗 1 在旗尾和上沿之间有一个几单位宽的小台阶（上下标里甚至往回折），圆体倒角后会变成细缝，已在所有字重里去掉 |
 | 1 无底横 | 等宽 1 改用比例 1 的写法（无底横），仍占等宽数字的宽度，竖笔位置与原等宽 1 对齐 |
+| 可换回 | `cv01` 换回直旗 1，`cv03` / `cv04` 换回封口 6、9；`ss01` 现在给出 3 平顶、4 开口、6 和 9 封口 |
 | I 与 l 可区分 | I 保持无衬线竖线；l 改为 Inter cv05 的带尾写法，ł ľ ĺ ļ ŀ 等所有含 l 的字母同步 |
 | 中西文协调 | 按笔画粗细（而非字重名称）匹配 Inter 与思源黑体的字重 |
 | 汉字字面 | 比思源黑体收窄、缩小、略下移，字间更透气（见下文"字面"） |
 
 固化方式是改字符映射，并让所有读取原字形的 OpenType 查找同时读取新字形，所以分数（`frac`）、上下标（`sups`/`subs`）、斜杠零（`zero`）、加泰罗尼亚语 `locl` 等功能都保持可用（`scripts/check_shaping.py` 验证，五个地区都通过）。
+
+1、6、9 的做法是在 Inter 里把默认字形和 cv01/cv03/cv04 的字形对调（连同轮廓、可变数据、宽度、字距和复合字形一起），字符映射和替换规则不动，所以默认显示弯旗 1 和开口 6、9，那几个功能反过来给出 Inter 原来的写法。用 HarfBuzz 和 Inter 原版加 cv01/cv03/cv04 对比过：三个字重下所有数字（含上下标、分数）的宽度、位置和外框都一致，只有去掉小台阶的上下标 1 外框差 1–20 单位（2048 单位制）。
+
+### 清晰度（hinting）
+
+- **静态字体**：西文（拉丁、希腊、西里尔）用 ttfautohint 自动 hinting（`-D latn -f none -W`，`scripts/hint_latin.py`）。Windows 下 12–16 px 的西文和数字明显更清楚，每个字体只大约 0.5 MB。
+- **汉字、假名、韩文不加 hinting**：ttfautohint 没有 CJK 模块；用它的通用模块试过，12–16 px 下笔画粗细不均（"置""量"一类字发糊），体积还翻倍。思源 / Noto CJK 原版也不带 hinting，靠系统的灰度或 ClearType 平滑。
+- **gasp**：所有字号都开网格对齐和平滑（0x000F），包括对称平滑，Windows 的 DirectWrite 和 GDI 都按这个渲染。
+- **可变字体不带 hinting**：ttfautohint 不支持可变字体。要在 Windows 上替换系统字体、或者在老程序里用小字号，建议装静态字体。
 
 ### 字重匹配
 
@@ -189,7 +201,6 @@
 ### 已知问题 / 下一步
 
 - **Windows 实机测试**：安装脚本只在 Linux 上的 PowerShell 7 里检查过语法，还没有在真实的 Windows 上运行过。
-- **Hinting**：字体没有 hinting，Windows 小字号下西文可能略虚。之后评估是否用 ttfautohint 处理西文部分。
 - **行高**：hhea 为 1000 / −200（macOS 行高 1.2）。win 为 1160 / 341，九个字重相同（Windows GDI 程序里行高约 1.5）。这两组数值沿用思源的做法。
 - **体积**：发布版可以把 post 表改为 format 3（去掉字形名称）以减小体积，另外提供网页用的 WOFF2。
 
@@ -207,18 +218,20 @@ REGIONS="SC" JOBS=4 scripts/build.sh  # 只构建简中
   - 90 个静态字体约 25 分钟。
   - 黑体可变字体每个约 1.5 分钟。
   - 圆体可变字体每个约 20–30 分钟（九个母版都要倒角，还要逐个母版判断笔画交接）。
+  - 西文 hinting 每个静态字体约 1 秒，放在可变字体之后（可变字体用未 hinting 的静态字体做母版）。
 - 输出在 `build/fonts/<地区>/`。
 
 | 脚本 | 作用 |
 |---|---|
 | `scripts/build.sh` | 完整构建 |
 | `scripts/build_one.sh` | 一个地区、一个字重的黑体与圆体 |
-| `scripts/bake_inter.py` | 把带尾 l、等宽数字固化进 Inter 默认字形 |
+| `scripts/bake_inter.py` | 把带尾 l、等宽数字、弯旗 1、开口 6/9 固化进 Inter 默认字形 |
 | `scripts/match_weights.py` | 按笔画粗细计算字重对应关系 |
 | `scripts/build_static.py` | 合并出一个静态字重（含无底横、收窄的等宽数字、中西文标点切换） |
 | `scripts/cjk_face.py` | 收紧汉字字面并补偿笔画粗细 |
 | `scripts/round_corners.py` | 从黑体生成圆体（静态逐字重；可变字体多母版兼容模式） |
-| `scripts/build_vf.py` | 由静态字重生成可变字体 |
+| `scripts/build_vf.py` | 由静态字重生成可变字体（读入时去掉静态字体的 hinting） |
+| `scripts/hint_latin.py` | 给静态字体的西文加 ttfautohint hinting |
 | `scripts/naming.py` | 家族名、PostScript 名、版本与版权信息 |
 | `scripts/check_shaping.py` | 用 HarfBuzz 检查 OpenType 功能 |
 | `scripts/check_counters.py` | 检查圆体有没有填掉字腔 |

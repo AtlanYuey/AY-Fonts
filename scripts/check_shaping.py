@@ -16,6 +16,8 @@ if __name__ == "__main__":
     path = sys.argv[1]
     cases = [("Il1 0123", {}), ("1/2", {"frac": True}), ("x2 l", {"sups": True}),
              ("0", {"zero": True}), ("0123", {"pnum": True}), ("l", {"cv05": True}),
-             ("Hello, 12:30", {}), ("Hello, 12:30", {"tnum": True})]
+             ("Hello, 12:30", {}), ("Hello, 12:30", {"tnum": True}),
+             ("1369", {}), ("1369", {"cv01": True, "cv03": True, "cv04": True}),
+             ("13469", {"ss01": True}), ("\u2460\u2465\u2468", {}), ("1/6", {"frac": True})]
     for text, feats in cases:
         print(f"{text!r:16} {feats!s:18} -> {shape(path, text, feats)}")

@@ -4,6 +4,9 @@ Rules (see README):
   * lowercase l uses Inter's cv05 "l with tail" form (and every l-derived letter)
   * the ten ASCII digits are tabular (Inter's tnum forms); punctuation stays
     proportional, so prose spacing is unchanged
+  * 1 uses Inter's curved-flag form (cv01), 6 and 9 the open forms (cv03, cv04);
+    4 stays closed and 3 keeps its round top (Inter defaults). cv01/cv03/cv04 now
+    give back Inter's straight 1 and closed 6, 9
   * I stays a plain bar, g stays single-storey, a stays double-storey (Inter defaults)
 
 Method: point the cmap at the alternate glyphs, then make every GSUB lookup that
@@ -14,6 +17,7 @@ Inter already ships turns the digits back to proportional.
 Usage: python3 -I bake_inter.py InterVariable.ttf out.ttf
 The opsz axis is pinned to 14 (Inter's text optical size); wght stays variable.
 """
+import io
 import sys
 
 from fontTools.ttLib import TTFont
@@ -98,9 +102,69 @@ def add_aliases(obj, aliases, gid, depth=0):
             add_aliases(v, aliases, gid, depth + 1)
 
 
+def swap_shapes(font, features):
+    """Swap the outlines reached by default with those of the given single
+    substitution features (cv01: one -> one.ss01, uni2460 -> one.ss01.circled ...).
+
+    Done by renaming: every table except cmap and GSUB is decompiled with the two
+    names of each pair exchanged, so outlines, variations, metrics, kerning and the
+    components of composites move together, while cmap and GSUB still name the
+    glyphs they named before. Returns the reloaded font and the swapped pairs."""
+    buf = io.BytesIO()
+    font.save(buf)
+    font = TTFont(io.BytesIO(buf.getvalue()), lazy=False)
+    pairs = {}
+    for tag in features:
+        pairs.update(feature_single_map(font, tag))
+    font["cmap"], font["GSUB"]            # decompile these two with the real names
+    order = list(font.getGlyphOrder())
+    index = {g: i for i, g in enumerate(order)}
+    for a, b in pairs.items():
+        order[index[a]], order[index[b]] = b, a
+    font.setGlyphOrder(order)
+    for tag in font.reader.keys():
+        if tag != "GlyphOrder":
+            font[tag]
+    # GSUB still uses the old names, which now have other glyph ids: re-sort its
+    # coverages (and Format 1 rule sets with them) by the new ids
+    gid = {g: i for i, g in enumerate(order)}
+    for lookup in font["GSUB"].table.LookupList.Lookup:
+        for st in lookup.SubTable:
+            add_aliases(getattr(st, "ExtSubTable", st), {}, gid)
+    buf = io.BytesIO()
+    font.save(buf)
+    return TTFont(io.BytesIO(buf.getvalue())), pairs
+
+
+FLAG_STEP = 8   # in each contour of the curved 1: the short flat after the flag's end
+
+
+def drop_flag_step(font, names):
+    """Inter's curved 1 has a 1-18 unit horizontal step where the flag's lower edge
+    meets its top edge (in sups/dnom it even points backwards). Rounding turns it
+    into a sliver, so remove that point from the outline and from every variation."""
+    glyf, gvar, hmtx = font["glyf"], font["gvar"], font["hmtx"].metrics
+    for name in names:
+        g = glyf[name]
+        start = g.endPtsOfContours[-2] + 1 if g.numberOfContours > 1 else 0
+        i = start + FLAG_STEP
+        (x0, y0), (x1, y1) = g.coordinates[i - 1], g.coordinates[i]
+        assert g.flags[i - 1] & 1 and g.flags[i] & 1 and y0 == y1 and abs(x1 - x0) < 40, name
+        coords, controls = glyf._getCoordinatesAndControls(name, hmtx, None)
+        for var in gvar.variations.get(name, []):
+            var.calcInferredDeltas(coords, controls.endPts)
+            del var.coordinates[i]
+        del g.coordinates[i]
+        del g.flags[i]
+        g.endPtsOfContours = [e - 1 if e >= i else e for e in g.endPtsOfContours]
+        g.recalcBounds(glyf)
+
+
 def bake(src, dst):
     font = TTFont(src)
     font = instancer.instantiateVariableFont(font, {"opsz": 14})
+    font, swapped = swap_shapes(font, ["cv01", "cv03", "cv04"])
+    drop_flag_step(font, ["one", "one.tf", "one.sups", "one.dnom"])
 
     l_map = feature_single_map(font, "cv05")             # l -> l.ss02 and l-derived letters
     tnum = feature_single_map(font, "tnum")
@@ -120,6 +184,7 @@ def bake(src, dst):
 
     font.save(dst)
     remapped = sorted(g for g in aliases)
+    print(f"swapped {len(swapped)} digit shapes with cv01/cv03/cv04")
     print(f"baked {len(remapped)} glyphs into defaults: {', '.join(remapped)}")
 
 

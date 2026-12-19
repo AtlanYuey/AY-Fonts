@@ -201,10 +201,25 @@ def add_heavy_switch(vf, extras, from_weight, pos):
     return len(subs)
 
 
+def dehint(font):
+    """Drop the Latin hints that hint_latin.py adds to the statics: the variable
+    font is built unhinted (ttfautohint cannot hint variable fonts)."""
+    if "fpgm" not in font:
+        return font
+    for tag in ("fpgm", "prep", "cvt ", "hdmx", "LTSH", "VDMX"):
+        if tag in font:
+            del font[tag]
+    glyf = font["glyf"]
+    for name in font.getGlyphOrder():
+        glyf[name].removeHinting()
+    font["head"].flags &= ~0x4
+    return font
+
+
 def build(region, rounded, out_dir):
     style_of = {w: s for s, w in WEIGHTS}
     paths = {w: os.path.join(out_dir, ps_name(region, style_of[w]) + ".ttf") for w in MASTERS}
-    fonts = {w: TTFont(p) for w, p in paths.items()}
+    fonts = {w: dehint(TTFont(p)) for w, p in paths.items()}
     pos, worst = design_positions(region, out_dir, fonts)
     straight = straight_glyphs(fonts, pos)
     print(f"[{region} VF] weight map " + ", ".join(f"{w}:{d:.1f}" for w, d in sorted(pos.items()))

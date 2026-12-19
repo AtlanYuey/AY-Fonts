@@ -63,7 +63,7 @@ def main():
                              (f"{YUAN}", "Y-Regular", "")]:
         check_rows += f"""<tr><td class="lab">{label}</td>
 <td style="font-family:'{fam}'" class="big">I l 1 a g 0 O</td>
-<td style="font-family:'{fam}'" class="nums">1111.11<br>8888.88<br>¥1,280.00</td></tr>"""
+<td style="font-family:'{fam}'" class="nums">1111.11<br>8888.88<br>¥1,369.40</td></tr>"""
 
     ladder = "".join(
         f"""<tr><td class="lab">{st} {w}</td><td style="font-family:'H-{st}'">黑体 永国慧 Rag 1280</td>
@@ -103,7 +103,7 @@ table{{border-collapse:collapse;background:#fff}} td{{padding:10px 18px;border-b
 .ladder td{{font-size:34px;padding:8px 18px}}
 .regions td{{font-size:30px;padding:10px 18px;letter-spacing:.05em}} .loc{{font-size:17px;color:#666;letter-spacing:0;margin-top:4px}}
 </style></head><body>
-<h2>1　字形规则：I 无衬线、l 带尾、g 单层、数字等宽（黄底右对齐）</h2>
+<h2>1　字形规则：I 无衬线、l 带尾、g 单层、1 弯旗、6 9 开口、数字等宽（黄底右对齐）</h2>
 <table>{check_rows}</table>
 
 <h2>2　界面</h2>

@@ -20,6 +20,7 @@
 | g 单层 | Inter 默认即单层 |
 | a | 保留 Inter 默认的双层 a（小字号、字幕里不易和 o 混淆） |
 | 数字等宽 | Inter 的 tnum 数字固化为默认；标点仍为比例宽度，正文间距不变；`pnum` 可切回比例数字 |
+| 数字宽度 | Inter 的等宽数字宽 0.647 em，日期、价格显得松散。改为 0.600 em：数字取自略粗的 Inter（如 Medium 取 587），水平收窄 8%，竖笔粗细不变，两侧留白只少约 6 单位 |
 | 1 无底横 | 等宽 1 改用比例 1 的写法（无底横），仍占等宽数字的宽度，竖笔位置与原等宽 1 对齐 |
 | I 与 l 可区分 | I 保持无衬线竖线；l 改为 Inter cv05 的带尾写法，ł ľ ĺ ļ ŀ 等所有含 l 的字母同步 |
 | 中西文协调 | 按笔画粗细（而非字重名称）匹配 Inter 与思源黑体的字重 |
@@ -127,7 +128,7 @@ scripts/build_m0.sh
 |---|---|
 | `scripts/bake_inter.py` | 把带尾 l、等宽数字固化进 Inter 默认字形 |
 | `scripts/match_weights.py` | 按笔画粗细计算字重对应关系 |
-| `scripts/build_static.py` | 合并出一个静态字重（含无底横的等宽 1） |
+| `scripts/build_static.py` | 合并出一个静态字重（含无底横、收窄的等宽数字） |
 | `scripts/cjk_face.py` | 收紧汉字字面并补偿笔画粗细 |
 | `scripts/round_corners.py` | 从黑体生成圆体 |
 | `scripts/naming.py` | 家族名、PostScript 名、版本与版权信息 |

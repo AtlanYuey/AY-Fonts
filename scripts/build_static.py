@@ -3,12 +3,14 @@
 Steps
   1. instance both variable fonts at matched weights (see match_weights.py)
   2. replace Inter's tabular 1 (which has a foot) by the footless proportional 1,
-     placed so its stem sits where the tabular 1's stem was; scale Inter to 1000 upm
-  3. Latin/Greek/Cyrillic/etc. come from Inter, except code points the CJK font
+     placed so its stem sits where the tabular 1's stem was
+  3. narrow the tabular figures from 0.647 to 0.600 em: outlines from a heavier Inter
+     instance, condensed 8 %, so stems keep their thickness; scale Inter to 1000 upm
+  4. Latin/Greek/Cyrillic/etc. come from Inter, except code points the CJK font
      draws full-width (CJK punctuation, arrows, ...), which stay CJK
-  4. tighten the CJK face (cjk_face.py): ideographs/kana/hangul at 96.5 % x 97.2 %,
+  5. tighten the CJK face (cjk_face.py): ideographs/kana/hangul at 96.5 % x 97.2 %,
      20 units lower, instanced a little heavier so stems keep their thickness
-  5. merge, then restore the CJK font's vertical metrics and write new names
+  6. merge, then restore the CJK font's vertical metrics and write new names
 
 Usage:
   python3 -I build_static.py CJK-VF.ttf Inter-baked-VF.ttf CJK_WGHT INTER_WGHT STYLE OUT.ttf
@@ -24,6 +26,9 @@ import unicodedata
 from fontTools import subset
 from fontTools.merge import Merger
 from fontTools.pens.boundsPen import BoundsPen
+from fontTools.pens.recordingPen import DecomposingRecordingPen
+from fontTools.pens.transformPen import TransformPen
+from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont, newTable
 from fontTools.ttLib.scaleUpem import scale_upem
 from fontTools.varLib import instancer
@@ -141,6 +146,71 @@ def footless_tabular_one(latin):
         hmtx[tab] = (hmtx[tab][0], new.xMin)
 
 
+TABULAR_EM = 0.600       # tabular figure width (Inter's own is 0.647 em)
+TABULAR_CONDENSE = 0.92  # horizontal scale of the figure outlines
+
+
+def stem_width_at(glyph_set, name, y):
+    """Width of the leftmost dark run of a glyph at height y."""
+    rec = DecomposingRecordingPen(glyph_set)
+    glyph_set[name].draw(rec)
+    xs, prev, start = [], None, None
+    for op, args in rec.value:
+        if op == "moveTo":
+            start = prev = args[0]
+            continue
+        pts = [p for p in args if p is not None] if op != "closePath" else [start]
+        for pt in pts:
+            (x0, y0), (x1, y1) = prev, pt
+            if (y0 - y) * (y1 - y) < 0:
+                xs.append(x0 + (y - y0) * (x1 - x0) / (y1 - y0))
+            prev = pt
+    xs.sort()
+    return xs[1] - xs[0]
+
+
+def heavier_for_condense(inter_vf, wght, condense):
+    """Inter wght whose stems, scaled by `condense`, are as thick as at `wght`."""
+    font = TTFont(inter_vf)
+    y = font["OS/2"].sCapHeight / 2
+    stem = lambda w: stem_width_at(font.getGlyphSet(location={"wght": w}), "one", y)
+    target = stem(wght) / condense
+    lo, hi = wght, font["fvar"].axes[0].maxValue
+    if stem(hi) <= target:
+        return hi
+    for _ in range(25):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if stem(mid) < target else (lo, mid)
+    return round((lo + hi) / 2, 1)
+
+
+def narrow_tabular_figures(latin, inter_vf, inter_w):
+    """Inter's tabular figures are 0.647 em wide, which spreads dates and prices out.
+    Rebuild every glyph that shares that width (figures, tabular operators) from a
+    heavier instance, condensed horizontally and centred in TABULAR_EM. The heavier
+    source cancels the thinning of vertical stems; spacing tightens only a little."""
+    hmtx, glyf = latin["hmtx"], latin["glyf"]
+    upm = latin["head"].unitsPerEm
+    old_adv = hmtx["zero.tf"][0]
+    new_adv = round(TABULAR_EM * upm)
+    group = [g for g in latin.getGlyphOrder() if ".tf" in g and hmtx[g][0] == old_adv]
+    heavy_w = heavier_for_condense(inter_vf, inter_w, TABULAR_CONDENSE)
+    heavy = instance(inter_vf, heavy_w)
+    footless_tabular_one(heavy)
+    heavy_gs = heavy.getGlyphSet()
+    c = TABULAR_CONDENSE
+    for name in group:
+        rec = DecomposingRecordingPen(heavy_gs)      # composites (two.tf -> two) are
+        heavy_gs[name].draw(rec)                     # decomposed: `two` stays untouched
+        pen = TTGlyphPen(None)
+        rec.replay(TransformPen(pen, (c, 0, 0, 1, new_adv / 2 - old_adv / 2 * c, 0)))
+        g = pen.glyph()
+        g.recalcBounds(glyf)
+        glyf[name] = g
+        hmtx[name] = (new_adv, g.xMin if g.numberOfContours else 0)
+    return heavy_w, len(group)
+
+
 def build(cjk_vf, inter_vf, cjk_w, inter_w, style, out, region="SC", weight_class=None,
           source_face=False):
     cjk_inst_w = cjk_w if source_face else cjk_face.compensated_wght(TTFont(cjk_vf), cjk_w)
@@ -153,6 +223,9 @@ def build(cjk_vf, inter_vf, cjk_w, inter_w, style, out, region="SC", weight_clas
               f"{cjk_face.DY:+d} units", file=sys.stderr)
     latin = instance(inter_vf, inter_w)
     footless_tabular_one(latin)
+    heavy_w, n = narrow_tabular_figures(latin, inter_vf, inter_w)
+    print(f"[{style}] {n} tabular glyphs narrowed to {TABULAR_EM} em "
+          f"(outlines from Inter {heavy_w}, condensed {TABULAR_CONDENSE:.0%})", file=sys.stderr)
     scale_upem(latin, cjk["head"].unitsPerEm)
 
     take, kept = pick_latin_codepoints(cjk, latin)

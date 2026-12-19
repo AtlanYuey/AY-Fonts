@@ -27,7 +27,7 @@ for r in $REGIONS; do for sw in $WEIGHTS; do echo "$r ${sw%%:*} ${sw##*:}"; done
   | xargs -P "$VF_JOBS" -L 1 python3 -I scripts/build_vf.py
 
 # Latin hints for the static fonts, after the variable fonts (built unhinted)
-for r in $REGIONS; do ls build/fonts/"$r"/*.ttf; done | grep -v "Variable\.ttf$" \
+for r in $REGIONS; do ls build/fonts/"$r"/*.ttf; done | grep -v "Variable" \
   | xargs -P "$JOBS" -n 1 python3 -I scripts/hint_latin.py
 
 if [ "$SPECIMEN" != 0 ]; then

@@ -88,12 +88,15 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Bundles (All, Complete)
+        run: scripts/package_all.sh
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -l dist
-          test "$(ls dist/*.zip | wc -l)" -eq 10
+          test "$(ls dist/*.zip | wc -l)" -eq 13
           ver=$(python3 -I -c "import sys; sys.path.insert(0, 'scripts'); from naming import VERSION; print(f'{VERSION:.1f}')")
           tag="v$ver"
           sed "s/{VERSION}/$ver/g" .github/release-notes.md > "$RUNNER_TEMP/notes.md"
@@ -101,8 +104,12 @@ jobs:
           git push -f origin "refs/tags/$tag"
           if gh release view "$tag" > /dev/null 2>&1; then
             gh release upload "$tag" dist/*.zip --clobber
-            gh release edit "$tag" --title "AtlanYuey-Sans $ver" --notes-file "$RUNNER_TEMP/notes.md"
+            # drop files of this version that the build no longer makes (renamed packages)
+            gh release view "$tag" --json assets --jq '.assets[].name' | while read -r asset; do
+              [ -f "dist/$asset" ] || gh release delete-asset "$tag" "$asset" --yes
+            done
+            gh release edit "$tag" --title "AtlanYuey Sans $ver" --notes-file "$RUNNER_TEMP/notes.md"
           else
-            gh release create "$tag" dist/*.zip --verify-tag --title "AtlanYuey-Sans $ver" \
+            gh release create "$tag" dist/*.zip --verify-tag --title "AtlanYuey Sans $ver" \
               --notes-file "$RUNNER_TEMP/notes.md"
           fi

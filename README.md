@@ -1,6 +1,6 @@
 # AY-Fonts
 
-## AtlanYuey-Sans
+## AtlanYuey Sans
 
 一套用于界面、长文阅读和字幕的中日韩字体：西文用 **Inter**，汉字用**思源黑体（Noto Sans CJK）**，另有一套以黑体为底的**圆体**。
 
@@ -8,10 +8,10 @@
 
 ### 做了什么
 
-- **两套字体**：黑体 AtlanYuey-Sans 和圆体 AtlanYuey-Sans-R（R 即 Rounded）。
+- **两套字体**：黑体 AtlanYuey Sans 和圆体 AtlanYuey Sans R（R 即 Rounded）。
   - 圆体是在黑体上把笔画端头和拐角磨圆，字形和字宽与黑体完全一致。
   - 两套可以直接互换，排版不会变。
-- **五个地区版本**：简体中文（默认）、繁体中文（台湾 TC、香港 HK）、日文 JP、韩文 KR。各用本地区的汉字写法。
+- **五个地区版本**：简体中文 SC、繁体中文（台湾 TC、香港 HK）、日文 JP、韩文 KR。各用本地区的汉字写法。
 - **九个字重**：从 Thin 到 Black，每套都有静态字体和可变字体。
 - **中西文粗细一致**：西文和汉字按实际笔画粗细配对，不按字重名称，所以混排时不会一边粗一边细。
 - **易混字符一眼可分**：
@@ -51,48 +51,59 @@
 - **老程序不支持 OpenType 功能**：中西文标点切换不起作用，标点一律显示全角。
 - **行高偏大**：Windows 旧式（GDI）程序里行高约为字号的 1.5 倍，沿用思源的设定。
 - **字幕**：部分字幕渲染器对可变字体支持不完整，做字幕请用静态字体。
-- **未经实机测试**：Windows 安装脚本还没有在真实的 Windows 上测试过。
+- **未经实机测试**：Windows 安装程序还没有在真实的 Windows 上测试过。
 
 ### 下载哪个
 
-在 [Releases](https://github.com/AtlanYuey/AY-Fonts/releases) 下载。
+在 [Releases](https://github.com/AtlanYuey/AY-Fonts/releases) 下载。不确定就下载 **Complete**，安装时再选要装哪些。
 
 | 文件 | 内容 |
 |---|---|
-| `AtlanYuey-Sans-1.0.zip` | 黑体，简体中文 |
-| `AtlanYuey-Sans-R-1.0.zip` | 圆体，简体中文 |
+| `AtlanYuey-Sans-Complete-1.0.zip` | 全部：黑体和圆体，五个地区，安装时选择 |
+| `AtlanYuey-Sans-All-1.0.zip` | 黑体，五个地区 |
+| `AtlanYuey-Sans-R-All-1.0.zip` | 圆体，五个地区 |
+| `AtlanYuey-Sans-SC-1.0.zip` / `AtlanYuey-Sans-R-SC-1.0.zip` | 简体中文，黑体 / 圆体 |
 | `AtlanYuey-Sans-TC-1.0.zip` / `AtlanYuey-Sans-R-TC-1.0.zip` | 繁体中文（台湾） |
 | `AtlanYuey-Sans-HK-1.0.zip` / `AtlanYuey-Sans-R-HK-1.0.zip` | 繁体中文（香港） |
 | `AtlanYuey-Sans-JP-1.0.zip` / `AtlanYuey-Sans-R-JP-1.0.zip` | 日文 |
 | `AtlanYuey-Sans-KR-1.0.zip` / `AtlanYuey-Sans-R-KR-1.0.zip` | 韩文 |
 
-不确定选哪个，就选简体版。
+每个地区的文件夹里有：
 
-每个压缩包里有：
+- `static/`：九个字重。日常使用、Office、字幕、替换系统字体用这些。
+- `variable/`：可变字体，一个文件包含 100–900 之间的所有字重，主要给网页和设计软件用。名称带 "Variable"，可以和静态字体同时安装。
 
-- `static/`：九个字重。日常使用、做字幕、替换系统字体装这个。
-- `variable/`：可变字体。名称带 "Variable"，可以和静态字体同时安装。
-- Windows 安装脚本、说明和许可证。
+压缩包最外层是安装程序 `install.bat`、说明和许可证。
 
 **字体名称**：
 
-- 黑体叫 "AtlanYuey-Sans"，圆体叫 "AtlanYuey-Sans-R"。
-- 简体版不带后缀，其他地区加后缀，如 "AtlanYuey-Sans TC"、"AtlanYuey-Sans-R TC"。
-- 在 Word 里选 "AtlanYuey-Sans" 再按加粗，得到的是 Bold。
-- 其他字重在 Windows 里显示为单独的名字，如 "AtlanYuey-Sans Medium"。
+| 名称 | |
+|---|---|
+| AtlanYuey Sans SC | 黑体，简体中文 |
+| AtlanYuey Sans TC / HK | 黑体，繁体中文（台湾 / 香港） |
+| AtlanYuey Sans JP / KR | 黑体，日文 / 韩文 |
+| AtlanYuey Sans R SC …… | 对应的圆体 |
+| AtlanYuey Sans SC Variable …… | 可变字体 |
+
+- 在 Word 里选 "AtlanYuey Sans SC" 再按加粗，得到的是 Bold。
+- 其他字重在 Windows 里显示为单独的名字，如 "AtlanYuey Sans SC Medium"。
 
 ### 安装（Windows）
 
 1. 关闭 Office、浏览器、设计软件等正在使用字体的程序。
 2. 装过旧版本的话，先在 设置 → 个性化 → 字体 里卸载旧版本，然后重启电脑。
-3. 双击压缩包里的 `install-for-all-users.bat`（推荐），在弹出的管理员权限确认里点"是"。
-   - 给所有用户安装，所有程序都能看到，也是替换系统字体的前提。
-   - 不方便用管理员权限，就双击 `install-for-current-user.bat`，只装给当前用户。少数老程序、以管理员身份运行的程序可能看不到这样装的字体。
-   - 脚本只装 `static` 里的静态字体。可变字体需要时再另装。
+3. 解压，双击 `install.bat`，按提示选择：
+   - 地区：简体 / 繁体（台湾）/ 繁体（香港）/ 日文 / 韩文，可多选，也可全选；
+   - 字体：黑体、圆体，或两个都装；
+   - 是否加装可变字体（一般不需要）；
+   - 装给所有用户（推荐，会弹出管理员权限确认）还是只给当前用户。
 
-也可以不用脚本：打开 `static` 文件夹，全选，右键（Windows 11 先点"显示更多选项"），选"为所有用户安装"。
+   每一步直接回车就是推荐选项：简体、黑体和圆体、不装可变字体、所有用户。包里只有一种可选的问题会自动跳过。
+   装给所有用户时，所有程序都能看到，这也是替换系统字体的前提；只给当前用户的话，少数老程序、以管理员身份运行的程序看不到。
 
-**要装几个**：平时写简体中文，装简体版的黑体和圆体两个包就够了，繁体字和日文假名也能显示。字体里没有的字（比如韩文），Windows 会自动用系统字体补上。其他地区版本只在想要那个地区的汉字写法时才需要，韩文要用本字体的风格显示就装 KR。
+也可以不用安装程序：打开 `static` 文件夹，全选，右键（Windows 11 先点"显示更多选项"），选"为所有用户安装"。
+
+**要装几个**：平时写简体中文，装简体（SC）的黑体和圆体就够了，繁体字和日文假名也能显示。字体里没有的字（比如韩文），Windows 会自动用系统字体补上。其他地区版本只在想要那个地区的汉字写法时才需要，韩文要用本字体的风格显示就装 KR。
 
 ### 可切换的写法
 
@@ -114,7 +125,8 @@
 pip install -r requirements.txt
 scripts/build.sh                      # 全部地区、字重、可变字体和样张
 REGIONS="SC" JOBS=4 scripts/build.sh  # 只构建简体中文
-scripts/package.sh                    # 打包到 dist/
+scripts/package.sh                    # 每个地区、每种字体各打一个包，放到 dist/
+scripts/package_all.sh                # 再打 All 和 Complete 合集
 ```
 
 - 构建会自动下载固定版本的上游字体（Inter 4.1、Noto Sans CJK 2.004），并校验文件。

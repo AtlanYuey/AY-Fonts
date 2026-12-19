@@ -1,19 +1,18 @@
 """Font naming shared by all build scripts.
 
-Simplified Chinese is the default and carries no suffix; the other regions add
-theirs after the family name, so all of them can be installed side by side:
+Family names use spaces, with the region code last, as Source Han Sans SC,
+Noto Sans SC and Resource Han Rounded SC do; every region carries its code, so all
+of them can be installed side by side. PostScript and file names drop the spaces:
 
-    AtlanYuey-Sans                    AtlanYueySans-Regular.ttf
-    AtlanYuey-Sans TC / HK / JP / KR  AtlanYueySansTC-Regular.ttf ...
-    AtlanYuey-Sans-R (TC ...)         AtlanYueySansR-Regular.ttf ...      (rounded)
-    AtlanYuey-Sans Variable (TC ...)  AtlanYueySansVariable.ttf ...
-    AtlanYuey-Sans-R Variable         AtlanYueySansRVariable.ttf ...
+    AtlanYuey Sans SC / TC / HK / JP / KR    AtlanYueySansSC-Regular.ttf ...
+    AtlanYuey Sans R SC ...      (rounded)   AtlanYueySansRSC-Regular.ttf ...
+    AtlanYuey Sans SC Variable ...           AtlanYueySansSCVariable.ttf ...
+    AtlanYuey Sans R SC Variable ...         AtlanYueySansRSCVariable.ttf ...
 """
 
-FAMILY = "AtlanYuey-Sans"
+FAMILY = "AtlanYuey Sans"
 PS_FAMILY = "AtlanYueySans"
-ROUNDED = "-R"            # the rounded family is AtlanYuey-Sans-R (short to write)
-PS_ROUNDED = "R"
+ROUNDED = "R"             # the rounded family is AtlanYuey Sans R <region> (short to write)
 VENDOR_ID = "ATLY"
 VERSION = 1.0
 VERSION_NOTE = "SC TC HK JP KR, 9 weights, variable"
@@ -26,7 +25,7 @@ WEIGHTS = [("Thin", 100), ("ExtraLight", 200), ("Light", 300), ("Regular", 400),
 DESIGN_SCRIPT = {"SC": "Hans", "TC": "Hant", "HK": "Hant", "JP": "Jpan", "KR": "Kore"}
 
 COPYRIGHT = (
-    "Copyright 2026 The AtlanYuey-Sans Project Authors (https://github.com/AtlanYuey/AY-Fonts). "
+    "Copyright 2026 The AtlanYuey Sans Project Authors (https://github.com/AtlanYuey/AY-Fonts). "
     "Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter). "
     "(c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'."
 )
@@ -35,18 +34,13 @@ LICENSE = ("This Font Software is licensed under the SIL Open Font License, Vers
 LICENSE_URL = "https://openfontlicense.org"
 
 
-def _suffix(region):
-    return "" if region == DEFAULT_REGION else region
-
-
 def family_name(region, rounded=False, variable=False):
-    parts = [FAMILY + (ROUNDED if rounded else "")] + (["Variable"] if variable else [])
-    return " ".join(parts + ([_suffix(region)] if _suffix(region) else []))
+    return " ".join([FAMILY] + ([ROUNDED] if rounded else []) + [region]
+                    + (["Variable"] if variable else []))
 
 
 def ps_family(region, rounded=False, variable=False):
-    return (PS_FAMILY + (PS_ROUNDED if rounded else "") + ("Variable" if variable else "")
-            + _suffix(region))
+    return PS_FAMILY + (ROUNDED if rounded else "") + region + ("Variable" if variable else "")
 
 
 def ps_name(region, style, rounded=False):

@@ -41,6 +41,9 @@ def hint(path):
     with open(path, "rb") as f:
         data = f.read()
     font = TTFont(io.BytesIO(data), lazy=True)
+    if "fvar" in font:
+        print(f"{path}: variable font, left unhinted")
+        return
     if "fpgm" in font:
         print(f"{path}: already hinted, skipped")
         return

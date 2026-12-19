@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Zip the built fonts for distribution, one archive per region and family:
-#   dist/AtlanYuey-Sans-<ver>.zip, dist/AtlanYuey-Sans-R-<ver>.zip   (简体中文)
+#   dist/AtlanYuey-Sans-SC-<ver>.zip, dist/AtlanYuey-Sans-R-SC-<ver>.zip
 #   dist/AtlanYuey-Sans-TC-<ver>.zip, dist/AtlanYuey-Sans-R-TC-<ver>.zip, ...
-# Each font archive holds static/ (9 weights), variable/, OFL.txt, README.txt and the
-# Windows install script.
+# Each archive holds static/ (9 weights), variable/, OFL.txt, README.txt and the
+# Windows installer (install.bat). scripts/package_all.sh then makes the bundles.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REGIONS=${REGIONS:-"SC TC HK JP KR"}

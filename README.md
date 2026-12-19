@@ -76,6 +76,7 @@
 - **汉字、假名、韩文不加 hinting**：ttfautohint 没有 CJK 模块；用它的通用模块试过，12–16 px 下笔画粗细不均（"置""量"一类字发糊），体积还翻倍。思源 / Noto CJK 原版也不带 hinting，靠系统的灰度或 ClearType 平滑。
 - **gasp**：所有字号都开网格对齐和平滑（0x000F），包括对称平滑，Windows 的 DirectWrite 和 GDI 都按这个渲染。
 - **可变字体不带 hinting**：ttfautohint 不支持可变字体。要在 Windows 上替换系统字体、或者在老程序里用小字号，建议装静态字体。
+- **网页可用**：浏览器会用 OTS（OpenType Sanitizer）检查网页字体，不合格就整套拒绝加载。`hint_latin.py` 对每个 hinting 后的字体都跑 OTS，可变字体也都通过。没有用 ttfautohint 的 `--composites`：它会额外加一个字形，却不写进竖排度量表 vmtx，OTS 因此拒绝整个字体。
 
 ### 字重匹配
 

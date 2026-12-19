@@ -4,3 +4,4 @@ uharfbuzz>=0.40
 brotli
 numpy>=1.24
 ttfautohint-py>=0.6
+opentype-sanitizer>=9

@@ -7,14 +7,20 @@ the file size. The Latin hints sharpen letters and figures at small sizes on
 Windows (GDI and DirectWrite) and anywhere else TrueType hints are used.
 
 The gasp table stays at "grid-fit and smooth at every size" (0x000F).
+Composites are hinted through their components (no --composites): with that
+option ttfautohint adds a glyph that vmtx does not cover, and browsers' font
+sanitizer (OTS) then rejects the whole font. Each hinted font is checked with OTS.
 Variable fonts are not hinted (ttfautohint does not support them); build_vf.py
 removes these hints from the statics it uses as masters.
 
 Usage: python3 -I hint_latin.py FONT.ttf [FONT.ttf ...]
 """
 import io
+import os
 import sys
+import tempfile
 
+import ots
 from fontTools.ttLib import TTFont
 from ttfautohint import ttfautohint
 
@@ -23,9 +29,12 @@ OPTIONS = dict(
     fallback_script="none",
     fallback_scaling=True,
     windows_compatibility=True,   # blue zones at usWinAscent/Descent: no GDI clipping
-    hint_composites=True,
     no_info=True,                 # keep the version string as it is
 )
+
+
+def font_glyphs(data):
+    return TTFont(io.BytesIO(data), lazy=True)["maxp"].numGlyphs
 
 
 def hint(path):
@@ -42,6 +51,15 @@ def hint(path):
         buf = io.BytesIO()
         font.save(buf)
         out = buf.getvalue()
+    if TTFont(io.BytesIO(out), lazy=True)["maxp"].numGlyphs != font_glyphs(data):
+        raise SystemExit(f"{path}: ttfautohint changed the glyph count")
+    with tempfile.TemporaryDirectory() as tmp:
+        hinted = os.path.join(tmp, "hinted.ttf")
+        with open(hinted, "wb") as f:
+            f.write(out)
+        check = ots.sanitize(hinted, os.path.join(tmp, "ots.ttf"), capture_output=True)
+        if check.returncode:
+            raise SystemExit(f"{path}: OTS rejects the hinted font:\n{check.stderr.decode()[-800:]}")
     with open(path, "wb") as f:
         f.write(out)
     print(f"{path}: hinted, {len(data) / 1e6:.1f} -> {len(out) / 1e6:.1f} MB")

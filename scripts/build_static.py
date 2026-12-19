@@ -6,10 +6,13 @@ Steps
      placed so its stem sits where the tabular 1's stem was; scale Inter to 1000 upm
   3. Latin/Greek/Cyrillic/etc. come from Inter, except code points the CJK font
      draws full-width (CJK punctuation, arrows, ...), which stay CJK
-  4. merge, then restore the CJK font's vertical metrics and write new names
+  4. tighten the CJK face (cjk_face.py): ideographs/kana/hangul at 96.5 % x 97.2 %,
+     20 units lower, instanced a little heavier so stems keep their thickness
+  5. merge, then restore the CJK font's vertical metrics and write new names
 
 Usage:
-  python3 -I build_static.py CJK-VF.ttf Inter-baked-VF.ttf CJK_WGHT INTER_WGHT STYLE OUT.ttf [--region SC]
+  python3 -I build_static.py CJK-VF.ttf Inter-baked-VF.ttf CJK_WGHT INTER_WGHT STYLE OUT.ttf
+      [--region SC] [--source-face]   (--source-face keeps Source Han's original face size)
 """
 import argparse
 import copy
@@ -26,6 +29,7 @@ from fontTools.ttLib.scaleUpem import scale_upem
 from fontTools.varLib import instancer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cjk_face  # noqa: E402
 from naming import set_names  # noqa: E402
 
 FULL_WIDTH = 1000
@@ -137,9 +141,16 @@ def footless_tabular_one(latin):
         hmtx[tab] = (hmtx[tab][0], new.xMin)
 
 
-def build(cjk_vf, inter_vf, cjk_w, inter_w, style, out, region="SC", weight_class=None):
-    print(f"[{style}] instancing CJK at {cjk_w}, Inter at {inter_w}", file=sys.stderr)
-    cjk = instance(cjk_vf, cjk_w)
+def build(cjk_vf, inter_vf, cjk_w, inter_w, style, out, region="SC", weight_class=None,
+          source_face=False):
+    cjk_inst_w = cjk_w if source_face else cjk_face.compensated_wght(TTFont(cjk_vf), cjk_w)
+    print(f"[{style}] instancing CJK at {cjk_inst_w} (nominal {cjk_w}), Inter at {inter_w}",
+          file=sys.stderr)
+    cjk = instance(cjk_vf, cjk_inst_w)
+    if not source_face:
+        n = cjk_face.tighten(cjk)
+        print(f"[{style}] tightened {n} CJK glyphs to {cjk_face.SX:.1%} x {cjk_face.SY:.1%}, "
+              f"{cjk_face.DY:+d} units", file=sys.stderr)
     latin = instance(inter_vf, inter_w)
     footless_tabular_one(latin)
     scale_upem(latin, cjk["head"].unitsPerEm)
@@ -212,5 +223,8 @@ if __name__ == "__main__":
     ap.add_argument("out")
     ap.add_argument("--region", default="SC")
     ap.add_argument("--weight-class", type=int)
+    ap.add_argument("--source-face", action="store_true",
+                    help="keep Source Han's original (larger) CJK face")
     a = ap.parse_args()
-    build(a.cjk_vf, a.inter_vf, a.cjk_wght, a.inter_wght, a.style, a.out, a.region, a.weight_class)
+    build(a.cjk_vf, a.inter_vf, a.cjk_wght, a.inter_wght, a.style, a.out, a.region, a.weight_class,
+          a.source_face)

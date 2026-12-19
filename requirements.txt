@@ -1,7 +1,10 @@
-fonttools[ufo]>=4.55
-skia-pathops>=0.8
-uharfbuzz>=0.40
-brotli
-numpy>=1.24
-ttfautohint-py>=0.6
-opentype-sanitizer>=9
+# Pinned so that every build (local or GitHub Actions) produces the same fonts.
+fonttools[ufo]==4.69.1
+skia-pathops==0.9.2
+uharfbuzz==0.57.0
+brotli==1.2.1
+numpy==2.5.3
+scipy==1.18.1
+freetype-py==2.5.1
+ttfautohint-py==0.6.1
+opentype-sanitizer==9.2.0

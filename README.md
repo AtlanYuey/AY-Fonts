@@ -116,6 +116,7 @@ scripts/package.sh                    # 打包到 dist/
 - 全部构建在 4 核机器上约 2 小时，大部分时间花在圆体可变字体上。
 - 输出在 `build/fonts/<地区>/`。
 - 生成样张需要 Node 和 Playwright。
+- **自动发布**：推送到 main 的提交只要改了构建相关的文件（`scripts/`、`tools/windows/`、依赖、许可证、发布说明），GitHub Actions 就会自动构建全部字体、检查、打包，并发布到 Releases，不需要手动上传。版本号取自 `scripts/naming.py`：新版本会新建一个 Release，同一版本则原地更新。也可以在 Actions 页面手动运行。
 
 ### 许可
 

@@ -1,0 +1,84 @@
+# Build all fonts and publish them as a GitHub Release, so nothing has to be
+# uploaded by hand.
+#
+# Runs when a push to main changes the build (scripts, Windows tools,
+# requirements, licence, this workflow or the release notes), or by hand from
+# the Actions tab ("Run workflow"). The release is v<VERSION> (scripts/naming.py):
+# a new version gets a new release; the same version is updated in place
+# (tag moved to the new commit, zips replaced, notes rewritten).
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "tools/windows/**"
+      - "requirements.txt"
+      - "OFL.txt"
+      - ".github/workflows/release.yml"
+      - ".github/release-notes.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: true
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install build tools
+        run: pip install -r requirements.txt
+
+      - name: Cache upstream fonts
+        uses: actions/cache@v4
+        with:
+          path: sources/download
+          key: sources-${{ hashFiles('scripts/fetch_sources.sh') }}
+
+      - name: Build fonts
+        run: SPECIMEN=0 JOBS=4 VF_JOBS=3 scripts/build.sh
+
+      - name: Check fonts
+        run: python3 -I scripts/check_fonts.py
+
+      - name: Check rounded counters (Black)
+        run: |
+          for r in SC TC HK JP KR; do
+            g=build/fonts/$r/$(python3 -I scripts/naming.py psname "$r" Black).ttf
+            y=build/fonts/$r/$(python3 -I scripts/naming.py psname "$r" Black rounded).ttf
+            echo "$r"
+            python3 -I scripts/check_counters.py "$g" "$y"
+          done
+
+      - name: Package
+        run: scripts/package.sh
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ver=$(python3 -I -c "import sys; sys.path.insert(0, 'scripts'); from naming import VERSION; print(f'{VERSION:.1f}')")
+          tag="v$ver"
+          sed "s/{VERSION}/$ver/g" .github/release-notes.md > "$RUNNER_TEMP/notes.md"
+          git tag -f "$tag" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$tag"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" dist/*.zip --clobber
+            gh release edit "$tag" --title "AtlanYuey-Sans $ver" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$tag" dist/*.zip --verify-tag --title "AtlanYuey-Sans $ver" \
+              --notes-file "$RUNNER_TEMP/notes.md"
+          fi

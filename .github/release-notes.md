@@ -50,4 +50,4 @@ AtlanYuey Sans {VERSION}：以 Inter 为西文、思源黑体（Noto Sans CJK）
 
 ## 许可
 
-SIL Open Font License 1.1。上游：Inter © The Inter Project Authors；Source Han Sans / Noto Sans CJK © Adobe。
+SIL Open Font License 1.1。"AtlanYuey" 是保留字体名：修改后再发布的版本需要换一个名字。上游：Inter © The Inter Project Authors；Source Han Sans / Noto Sans CJK © Adobe。

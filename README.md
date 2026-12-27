@@ -139,6 +139,7 @@ scripts/package_all.sh                # 再打 All 和 Complete 合集
 
 SIL Open Font License 1.1，见 [OFL.txt](OFL.txt)。
 
+- "AtlanYuey" 是保留字体名：修改后再发布的版本需要换一个名字。
 - Inter © The Inter Project Authors。
 - Source Han Sans / Noto Sans CJK © Adobe，保留字体名 "Source"。
 - 圆角处理参考了 [Resource Han Rounded](https://github.com/CyanoHao/Resource-Han-Rounded) 的思路，代码为独立实现。

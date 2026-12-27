@@ -25,7 +25,8 @@ WEIGHTS = [("Thin", 100), ("ExtraLight", 200), ("Light", 300), ("Regular", 400),
 DESIGN_SCRIPT = {"SC": "Hans", "TC": "Hant", "HK": "Hant", "JP": "Jpan", "KR": "Kore"}
 
 COPYRIGHT = (
-    "Copyright 2026 The AtlanYuey Sans Project Authors (https://github.com/AtlanYuey/AY-Fonts). "
+    "Copyright 2026 The AtlanYuey Sans Project Authors (https://github.com/AtlanYuey/AY-Fonts), "
+    "with Reserved Font Name 'AtlanYuey'. "
     "Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter). "
     "(c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'."
 )
